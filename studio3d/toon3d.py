@@ -406,7 +406,7 @@ class Toon:
             a = math.atan2(math.hypot(q.x, q.z), -q.y)
             if not REAL:      # a very dark brown eye, a little lighter at the bottom, with white round it
                 c = mix(dark, mix(dark, iris, .55), smooth(.35, .85, a) * smooth(.25, -.6, q.z / r))
-                return mix(c, lin("#FFFDFB"), smooth(.86, .91, a))
+                return mix(c, lin("#FFFDFB"), smooth(self.s.get("white", .86), self.s.get("white", .86) + .05, a))
             if a < .64:
                 return dark
             if a < 1.0:
@@ -451,7 +451,7 @@ class Toon:
         shut = tube("shut", pts, [.006] + [.0125] * 7 + [.006], material("shut", lin("#3A2226"), rough=.5), e, res=3)
         self.closed.append((e, shut, glints))
         q = next(h for h in (self.surf(x * 1.02, z + r * k)[0] for k in (1.42, 1.25, 1.0, .7, .3)) if h)
-        b = tube("brow", [(-.085, .012, -.014), (0, -.012, .018), (.085, .012, -.012)], [.010, .021, .008] if REAL else [.014, .030, .011],
+        b = tube("brow", [(x * self.s.get("brow_k", 1.), y, z * self.s.get("brow_k", 1.)) for x, y, z in ((-.085, .012, -.014), (0, -.012, .018), (.085, .012, -.012))], [.010, .021, .008] if REAL else [.014, .030, .011],
                  self.solid(lin(self.s.get("brow", "#5A3A28"))), self.head)
         b.location = q + Vector((0, -.045 if self.furry else -.012, 0))
         self.brows.append((b, b.location.copy(), sx))
@@ -468,7 +468,7 @@ class Toon:
         pts = []
         for i in range(9):
             x = (i / 8 - .5) * 2 * w
-            p, n = self.surf(x, z0 + .42 * 0 + (abs(x) / w) ** 2 * .085)
+            p, n = self.surf(x, z0 + .42 * 0 + (abs(x) / w) ** 2 * .085 * min(1.4, self.s.get("grin", 1.)))
             pts.append(p + Vector((0, -.004 - (.02 if self.furry else 0), 0)))
         self.smile = tube("smile", pts, [.006] + [.0125] * 7 + [.006], line, self.head, res=3)
         p, n = self.surf(0, z0 - .01)
@@ -476,14 +476,21 @@ class Toon:
         self.mouth.rotation_euler.x = math.atan2(-n.z, -n.y) * .7
         k = w / .17
         vs, fs = sphere_arrays(40, 28)
-        lip = [self.surf(j / 10 * .18 * k, z0)[0] for j in range(11)]
+        up = .06 * k ** 1.3      # how far the corners of the mouth go up
+        lip = [self.surf(j / 10 * .18 * k, z0 + up * (j / 10) ** 2)[0] for j in range(11)]
 
         def top(v):      # a laughing mouth: flat above, round below, with the corners up and lying on the face
             i = min(9, int(abs(v.x) * 10))
             y0, y1 = (q.y - lip[0].y if q else .12 for q in lip[i:i + 2])
-            return Vector((v.x * .18 * k, v.y * .05 + mix(y0, y1, abs(v.x) * 10 - i), (v.z if v.z < 0 else v.z * .12) * .165 * (.75 + .25 * k) + v.x * v.x * .06 * k ** 1.3))
+            return Vector((v.x * .18 * k, v.y * .05 + mix(y0, y1, abs(v.x) * 10 - i), (v.z if v.z < 0 else v.z * .12) * .165 * (.75 + .25 * k) + v.x * v.x * up))
         ob = link(bpy.data.objects.new("mouthin", mesh_from([top(v) for v in vs], fs)), self.mouth)
-        ob.data.materials.append(material("mouthin", lin("#6B1420"), rough=.4))
+        if self.s.get("grin"):      # a white row of teeth along the top
+            red, white = lin("#6B1420"), lin("#FFFDF5")
+            at = {tuple(round(q, 5) for q in top(v)): v for v in vs}
+            paint(ob.data, lambda p, n: mix(red, white, smooth(-.20, -.14, at[tuple(round(q, 5) for q in p)].z)))
+            ob.data.materials.append(material("mouthteeth", attr=True, rough=.4))
+        else:
+            ob.data.materials.append(material("mouthin", lin("#6B1420"), rough=.4))
         self.tongue = blob("tongue", [((0, -.030, -.098), (.075 * k, .036, .042))], material("tongue", lin("#FF6F7F"), rough=.3, coat=.3), None, self.mouth)
         if self.s.get("teeth"):
             blob("teeth", [((-.026, -.046, -.004), (.026, .014, .034)), ((.026, -.046, -.004), (.026, .014, .034))],
@@ -729,10 +736,10 @@ class Toon:
 
 
 FRIENDS = {
-    "gapu": dict(body="#5FB4E8" if REAL else "#4C9DBD", belly="#BFE6FA" if REAL else "#9CC8DE", ears="elephant", ear_in="#FF9DB4" if REAL else "#F08E9C", tail="rope", acc="scarf",
+    "gapu": dict(body="#5FB4E8" if REAL else "#4B90AB", belly="#BFE6FA" if REAL else "#98BFD2", ears="elephant", ear_in="#FF9DB4" if REAL else "#EC909B", tail="rope", acc="scarf",
                  acc_col="#D3202F", acc_dot="#FFD23F", acc_star=True, toenails=True, tuft=True, brow="#2B5F86" if REAL else "#2A4C6B",
-                 mouth_z=-.33, mouth_w=.24 if REAL else .33, **(dict(eye=(.262, .115), eye_r=.158, blush=.75) if REAL else dict(
-                     eye=(.285, .10), eye_r=.150, blush=.85, cheek=(.44, -.17), iris="#3B2A2C", ear_size=1.16,
+                 mouth_z=-.33, mouth_w=.24 if REAL else .31, **(dict(eye=(.262, .115), eye_r=.158, blush=.75) if REAL else dict(
+                     eye=(.282, .09), eye_r=.136, blush=.85, white=.78, brow_k=1.25, grin=1.4, cheek=(.44, -.17), iris="#3B2A2C", ear_size=1.16,
                      skull=[((0, -.44, .06), (.150, .17, .19)), ((0, -.49, -.06), (.160, .17, .17))]))),
     "pinku": dict(body="#FFB3CF", belly="#FFF3F7", ears="long", tail="puff", acc="bow", acc_col="#FFC81F", fur=1.,
                   muzzle=True, nose="#F0587E", teeth=True, brow="#C2607F", lashes=True, iris="#7A3B8F"),
