@@ -1,0 +1,69 @@
+name: Draw the friends' pictures
+
+# Push a branch friends/NAME with a file friends.json, such as ["gapu", "moti"]. Every friend gets its own computer.
+# The pictures come back as Release NAME (friends.tar), for studio3d/pack.py in the main project.
+on:
+  push:
+    branches: ["friends/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ids: ${{ steps.p.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "ids=$(python3 -c "import json; print(json.dumps(json.load(open('friends.json'))))")" >> "$GITHUB_OUTPUT"
+
+  draw:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+      - run: pip install -q bpy==5.1.2 pillow
+      - name: Draw
+        env:
+          ID: ${{ matrix.id }}
+        run: |
+          python studio3d/library.py out "$ID" --spp 14 > draw.log 2>&1 || { tail -30 draw.log; exit 1; }
+          python studio3d/library.py out "$ID" --spp 14 --front >> draw.log 2>&1 || { tail -30 draw.log; exit 1; }
+          grep -E "^(DONE|FRONT)" draw.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: friend-${{ matrix.id }}
+          path: out
+          retention-days: 3
+
+  publish:
+    needs: draw
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NAME="${GITHUB_REF_NAME#friends/}"
+          tar cf friends.tar -C out .
+          gh release delete "$NAME" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$NAME" friends.tar --title "$NAME" --notes "Pictures of the friends" --target "$GITHUB_SHA"

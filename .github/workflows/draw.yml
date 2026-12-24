@@ -1,0 +1,79 @@
+name: Draw a scene
+
+on:
+  push:
+    branches: ["job/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+      n: ${{ steps.p.outputs.n }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          N=$(python3 -c "import json; print(int(json.load(open('scene.json')).get('parts', 16)))")
+          echo "n=$N" >> "$GITHUB_OUTPUT"
+          echo "parts=$(python3 -c "print(list(range($N)))")" >> "$GITHUB_OUTPUT"
+
+  draw:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+      - run: pip install -q bpy==5.1.2 pillow
+      - name: Draw
+        run: |
+          OPTIONS=$(python -c "import json; q=json.load(open('scene.json')); print('--w', q.get('w', 720), '--spp', q.get('spp', 8), *(['--frames', q['only']] if q.get('only') else []))")
+          python studio3d/story3d.py scene.json frames --part ${{ matrix.part }}/${{ needs.plan.outputs.n }} $OPTIONS > draw.log 2>&1 || { tail -30 draw.log; exit 1; }
+          grep -E "^(built|frame)" draw.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: frames
+          retention-days: 3
+          if-no-files-found: warn
+
+  join:
+    needs: draw
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          path: frames
+          merge-multiple: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q opencv-python-headless numpy
+      - name: Join and publish the silent film
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NAME="${GITHUB_REF_NAME#job/}"
+          if python -c "import json,sys; sys.exit(0 if json.load(open('scene.json')).get('only') else 1)"; then
+            tar cf "$NAME.tar" frames; FILE="$NAME.tar"
+          else
+            python studio3d/join.py scene.json frames "$NAME.mp4"; FILE="$NAME.mp4"
+          fi
+          gh release delete "$NAME" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$NAME" "$FILE" --title "$NAME" --notes "Silent film" --target "$GITHUB_SHA"
