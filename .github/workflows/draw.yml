@@ -25,7 +25,7 @@ jobs:
   draw:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       max-parallel: 16
@@ -77,3 +77,16 @@ jobs:
           fi
           gh release delete "$NAME" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$NAME" "$FILE" --title "$NAME" --notes "Silent film" --target "$GITHUB_SHA"
+
+  wake:
+    # the daily videos (job/d...): tell the video project that the drawing has ended, well or not
+    needs: join
+    if: ${{ always() && startsWith(github.ref_name, 'job/d2') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.WAKE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "No key: a timer finds the film."; exit 0; fi
+          gh api -X POST "repos/${{ github.repository_owner }}/kids-cartoon-agent/actions/workflows/daily.yml/dispatches" -f ref=main -f "inputs[drawn]=${GITHUB_REF_NAME#job/}"
