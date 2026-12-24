@@ -185,8 +185,8 @@ def iris_colour(iris, dark, r):
 def window_light():
     """One big soft window and a golden edge from behind, instead of light from everywhere: this shows shape and texture."""
     from places import lamp, world
-    world("#CFE0FF", "#FFD9B0", .38)
-    lamp("AREA", (-4.2, -3.6, 5.6), (0, .3, 1.2), 2.0, 720, "#FFEBCB")
-    lamp("AREA", (4.8, -4, 3.2), (0, .5, 1), 4, 90, "#D5E4FF")
+    world("#E6EEFF", "#FFE6CC", .55)
+    lamp("AREA", (-4.2, -3.6, 5.6), (0, .3, 1.2), 2.0, 640, "#FFEBCB")
+    lamp("AREA", (4.2, -4.6, 3.4), (0, .5, .9), 3.5, 330, "#FFF1E2")
     lamp("AREA", (3.0, 2.7, 4.6), (0, 0, 1.3), 1.2, 420, "#FFD9A0")
     lamp("AREA", (-3.2, 2.7, 4.2), (0, 0, 1.3), 1.2, 240, "#FFE8CC")

@@ -21,9 +21,11 @@ import library  # noqa: E402
 import lifelike  # noqa: E402
 import places as P  # noqa: E402
 import props3d as P3  # noqa: E402
+import toon3d  # noqa: E402
 from cast3d import Friend  # noqa: E402
 from toon3d import BODY, empty, link, lin, material, set_tube  # noqa: E402
 
+toon3d.GLOW[0] = 1.45
 LENS, EYE, DIST = 2340.0, 2.6, 9.0
 P3.PROPS.update(F3.PROPS)
 FESTIVE = {"room_christmas": F3.room_christmas, "room_newyear": F3.room_newyear, "meadow_christmas": F3.meadow_christmas}

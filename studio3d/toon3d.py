@@ -235,7 +235,14 @@ PLUSH = .55 if REAL else .34      # how long the fur is
 # cheeks, short thick brows.
 BODY, HEAD, EYES = Vector((1.10, 1.08, .84)), 1.15, 1.24 if REAL else 1.06
 SKIN = dict(rough=.5, sss=.25, sheen=.15) if REAL else dict(rough=.62, sss=.35, sheen=.10)
+GLOW = [1.]              # story3d.py makes the friends a little lighter than a room or a garden lets them look
 ROSY = lin("#FF7F96") if REAL else lin("#F2707F")
+
+
+def glow(hexcol):
+    """A friend's colour, lighter by GLOW, but never so light that it turns pale."""
+    c = lin(hexcol)
+    return c * max(1., min(GLOW[0], .80 / max(c)))
 
 
 class Toon:
@@ -249,7 +256,7 @@ class Toon:
         self.root.scale = (size,) * 3
         self.root.rotation_euler.z = turn
         self.size = size
-        self.body_c, self.belly_c = lin(spec["body"]), lin(spec["belly"])
+        self.body_c, self.belly_c = (glow(spec[q]) for q in ("body", "belly"))
         self.skin = material("skin_" + name, attr=True, **SKIN)
         self.furry = spec.get("fur", 0)
         if REAL and not self.furry:
@@ -257,7 +264,7 @@ class Toon:
         self.mouth = None
         self.ears, self.arms, self.lids, self.brows, self.eyes = [], [], [], [], []
         self.closed = []
-        self.limb_c = lin(spec.get("limb", spec["body"]))
+        self.limb_c = glow(spec.get("limb", spec["body"]))
         self._build()
 
     def baby(self):
@@ -718,8 +725,11 @@ class Toon:
 
     def _lips(self, op):
         self.mouth.scale = (.80 + .2 * op, 1, max(.02, .30 + .75 * op) if op > .05 else .02)
-        self.mouth.hide_render = op < .08
-        self.smile.hide_render = op >= .08
+        low = .20 if self.s.get("grin") else .08      # (teeth in a nearly closed mouth would look like a grey lip)
+        self.mouth.hide_render = op < low
+        self.smile.hide_render = op >= low
+        for o in self.mouth.children:
+            o.hide_render = op < low
 
     def pose_ears(self, t, ph, ear, hop):
         for e, sx in self.ears:
