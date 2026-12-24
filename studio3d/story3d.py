@@ -158,7 +158,7 @@ class Things:
     """Every prop is built once and copied when a frame needs it twice."""
 
     def __init__(self):
-        self.pool, self.used = {}, {}
+        self.pool, self.used, self.low = {}, {}, {}      # (low: how far a prop goes down below its middle)
 
     def get(self, name, tint):
         k = name, tint
@@ -185,6 +185,9 @@ class Things:
                     new.append(c)
                 for o in pool[0][1]:
                     twin[o].parent = twin[o.parent]
+            if not pool:
+                bpy.context.view_layer.update()
+                self.low[k] = min(((o.matrix_world @ Vector(c)).z for o in new if o.type != "EMPTY" for c in o.bound_box), default=0.)
             pool.append((e, new))
         return pool[n]
 
@@ -199,6 +202,9 @@ class Things:
             sy = 100 * q["sy"] * per
             e.scale = (100 * q["sx"] * per or 1e-4, sy, sy)
             e.rotation_euler = (0, q["rot"], 0)
+            under = e.location.z + self.low[q["n"], q.get("tint")] * sy - (P.gz(e.location.x, e.location.y) if out else 0.)
+            if -.35 < under < 0 and not q["held"]:      # nothing sinks into the floor
+                e.location.z -= under
             for o in obs:
                 o.hide_render = False
         for k, pool in self.pool.items():

@@ -229,7 +229,7 @@ def set_tube(ob, pts, radii):
 
 
 # ---------------------------------------------------------------- a character
-PLUSH = .55 if REAL else .30      # how long the fur is
+PLUSH = .55 if REAL else .34      # how long the fur is
 # A baby's shape is what makes a face cute: a big head on a short round body. The rest is copied from the first picture of
 # Gapu, the cutest one: soft matt skin, dark eyes with some white round them and one bright glint, big rosy
 # cheeks, short thick brows.
@@ -318,7 +318,7 @@ class Toon:
                 lifelike.coat(ob, colfun, int(area_count * 1.3 * self.furry), over, comb, .0017 * k, skip, sd + 50, stray=.12)
                 return
             kw = dict(dict(radius=.0034, clump=.07, jitter=.12), **kw)      # (velvet: very short and very thick)
-            fur(ob, colfun, int(area_count * 5.5 * self.furry), ln, seed=len(ob.name) * 7 + area_count % 13, **kw)
+            fur(ob, colfun, int(area_count * 9 * self.furry), ln, seed=len(ob.name) * 7 + area_count % 13, **kw)
 
     def _body(self):
         g = self.hips = empty(self.name + "_hips", (0, 0, 0), self.root)
@@ -335,9 +335,9 @@ class Toon:
                     blob("nail", [((sx * .23 + i * .085, -.325 + abs(i) * .03, .075), (.036, .02, .036))],
                          material("nail", lin("#FFF3E6"), rough=.25, coat=.4), None, self.root)
             sh = empty(f"{self.name}_sh{sx}", (sx * .27, -.02, .86), g)
-            arm = blob(f"{self.name}_arm{sx}", [((0, 0, -.06), (.115, .115, .15)), ((0, 0, -.24), (.10, .10, .18)),
+            arm = blob(f"{self.name}_arm{sx}", [((0, 0, -.06), (.115, .115, .15)), ((0, 0, -.24), (.112, .112, .24)),
                                                 ((0, -.01, -.42), (.115, .115, .115)),
-                                                ((-sx * .09, -.05, -.38), (.045, .05, .075))],
+                                                ((-sx * .08, -.05, -.38), (.045, .05, .075))],
                        self.skin, self.limb_col, sh, voxel=.025)
             self._fur(arm, self.limb_col, 7000, .032, comb=(0, 0, -.6))
             if self.s.get("toenails") and not REAL:
@@ -481,7 +481,7 @@ class Toon:
         def top(v):      # a laughing mouth: flat above, round below, with the corners up and lying on the face
             i = min(9, int(abs(v.x) * 10))
             y0, y1 = (q.y - lip[0].y if q else .12 for q in lip[i:i + 2])
-            return Vector((v.x * .18 * k, v.y * .05 + mix(y0, y1, abs(v.x) * 10 - i), (v.z if v.z < 0 else v.z * .12) * .165 + v.x * v.x * .06))
+            return Vector((v.x * .18 * k, v.y * .05 + mix(y0, y1, abs(v.x) * 10 - i), (v.z if v.z < 0 else v.z * .12) * .165 * (.75 + .25 * k) + v.x * v.x * .06 * k ** 1.3))
         ob = link(bpy.data.objects.new("mouthin", mesh_from([top(v) for v in vs], fs)), self.mouth)
         ob.data.materials.append(material("mouthin", lin("#6B1420"), rough=.4))
         self.tongue = blob("tongue", [((0, -.030, -.098), (.075 * k, .036, .042))], material("tongue", lin("#FF6F7F"), rough=.3, coat=.3), None, self.mouth)
@@ -532,7 +532,7 @@ class Toon:
                 col = lambda p, n: mix(ec, pink, smooth(1, .6, math.hypot(p.x / .10, (p.z - .10) / .14)) * smooth(0, -.3, n.y))
                 ob = blob("ear", [((0, 0, .06), (.15, .07, .15)), ((sx * .02, 0, .19), (.10, .055, .13)),
                                   ((sx * .035, 0, .30), (.045, .04, .09))], self.skin, col, e, voxel=.02)
-                self._fur(ob, col, 7000, lambda p, n: .035 if p.z < .24 else .10, comb=(0, 0, .8))
+                self._fur(ob, col, 7000, lambda p, n: .035 + (.065 if REAL else .025) * smooth(.22, .36, p.z), comb=(0, 0, .8))
             self.ears.append((e, sx))
         if kind == "elephant":
             m = self.trunk_mat = material("trunk_" + self.name, self.body_c, **SKIN)
