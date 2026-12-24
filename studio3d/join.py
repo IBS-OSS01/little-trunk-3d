@@ -9,6 +9,22 @@ import sys
 import cv2
 import numpy as np
 
+from calm import calm
+
+
+def pictures(fr, folder):
+    """The finished pictures in order, with the places melted into each other."""
+    old, i = None, 0
+    while i < len(fr):
+        n = 1
+        while len(fr[i]["layers"]) == 2 and i + n < len(fr) and len(fr[i + n]["layers"]) == 2:
+            n += 1
+        for m in range(n):
+            ims = [cv2.imread("%s/f%05d_%d.jpg" % (folder, i + m, j)) for j in range(len(fr[i + m]["layers"]))]
+            old = ims[0] if len(ims) == 1 else old if not ims else cv2.addWeighted(ims[0], 1 - (m + 1) / (n + 1), ims[1], (m + 1) / (n + 1), 0)
+            yield old
+        i += n
+
 
 def main(scene, folder, out):
     with open(scene) as f:
@@ -19,19 +35,10 @@ def main(scene, folder, out):
         raise SystemExit("%d pictures are missing: %s ..." % (len(lost), lost[:5]))
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "1080x1920", "-r", str(sc["fps"]), "-i", "-",
                           "-c:v", "libx264", "-crf", "13", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
-    old, i = None, 0
-    while i < len(fr):
-        n = 1
-        while len(fr[i]["layers"]) == 2 and i + n < len(fr) and len(fr[i + n]["layers"]) == 2:
-            n += 1
-        for m in range(n):
-            ims = [cv2.imread("%s/f%05d_%d.jpg" % (folder, i + m, j)) for j in range(len(fr[i + m]["layers"]))]
-            im = ims[0] if len(ims) == 1 else old if not ims else cv2.addWeighted(ims[0], 1 - (m + 1) / (n + 1), ims[1], (m + 1) / (n + 1), 0)
-            old = im
-            big = cv2.resize(im, (1080, 1920), interpolation=cv2.INTER_LANCZOS4)
-            big = cv2.addWeighted(big, 1.35, cv2.GaussianBlur(big, (0, 0), 1.3), -.35, 0)      # crisp eyes and fur
-            p.stdin.write(np.ascontiguousarray(big).tobytes())
-        i += n
+    for im in calm(pictures(fr, folder)):
+        big = cv2.resize(im, (1080, 1920), interpolation=cv2.INTER_LANCZOS4)
+        big = cv2.addWeighted(big, 1.35, cv2.GaussianBlur(big, (0, 0), 1.3), -.35, 0)      # crisp eyes and fur
+        p.stdin.write(np.ascontiguousarray(big).tobytes())
     p.stdin.close()
     if p.wait():
         raise SystemExit("ffmpeg failed")

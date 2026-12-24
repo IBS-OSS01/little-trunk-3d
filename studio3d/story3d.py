@@ -277,7 +277,7 @@ class Set:
         self.cam.location = ((540 - tx - 540 * s) / (260 * s) + drift, -far, (1600 * s + ty - 960) / (260 * s))
         self.cam.data.shift_x = -drift * LENS / far / 1920
         bpy.context.scene.render.filepath = path
-        bpy.context.scene.cycles.seed = int(t * 1000)
+        bpy.context.scene.cycles.seed = 7      # always the same, or grass and leaves shimmer from picture to picture
         bpy.ops.render.render(write_still=True)
 
 
