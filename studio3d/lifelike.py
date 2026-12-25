@@ -104,8 +104,8 @@ def coat(ob, colfun, count, length, comb, radius=.0021, skip=None, seed=1, stray
     return o
 
 
-def living_skin(m, wet=False, trunk=False):
-    """Fine pores and folds, uneven colour and light glowing through, on an existing skin material."""
+def living_skin(m, wet=False, trunk=False, k=1.):
+    """Fine pores and folds, uneven colour and light glowing through, on an existing skin material. k: how strong."""
     nt = m.node_tree
     p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     at = nt.nodes.new("ShaderNodeTexCoord")
@@ -122,19 +122,19 @@ def living_skin(m, wet=False, trunk=False):
     nt.links.new(push.outputs[0], cells.inputs["Vector"])
     flat = _node(nt, "MapRange", From_Max=.12)
     nt.links.new(cells.outputs["Distance"], flat.inputs["Value"])
-    b1 = _node(nt, "Bump", Strength=.22 if wet else .38, Distance=.013)
+    b1 = _node(nt, "Bump", Strength=(.22 if wet else .38) * k, Distance=.013)
     nt.links.new(flat.outputs["Result"], b1.inputs["Height"])
     fine = _node(nt, "TexNoise", Scale=130., Detail=2.)
     nt.links.new(pos, fine.inputs["Vector"])
-    b2 = _node(nt, "Bump", Strength=.22, Distance=.008)
+    b2 = _node(nt, "Bump", Strength=.22 * k, Distance=.008)
     nt.links.new(fine.outputs["Fac"], b2.inputs["Height"])
     nt.links.new(b1.outputs[0], b2.inputs["Normal"])
     last = b2.outputs[0]
     if trunk:      # rings of soft folds round the trunk, a little uneven
-        rings = _node(nt, "TexWave", Scale=11., Distortion=3.2, Detail=2.)
+        rings = _node(nt, "TexWave", Scale=11. if k == 1 else 3.6, Distortion=3.2 if k == 1 else 5.5, Detail=2.)
         rings.bands_direction = "X"
         nt.links.new(at.outputs["UV"], rings.inputs["Vector"])
-        b3 = _node(nt, "Bump", Strength=.75, Distance=.018)
+        b3 = _node(nt, "Bump", Strength=.75 if k == 1 else .30, Distance=.018)
         nt.links.new(rings.outputs["Fac"], b3.inputs["Height"])
         nt.links.new(last, b3.inputs["Normal"])
         last = b3.outputs[0]
@@ -142,7 +142,7 @@ def living_skin(m, wet=False, trunk=False):
     # uneven colour: soft lighter and darker clouds, a touch darker in the folds
     cloud = _node(nt, "TexNoise", Scale=5., Detail=5.)
     nt.links.new(pos, cloud.inputs["Vector"])
-    amt = _node(nt, "MapRange", From_Min=.3, From_Max=.7, To_Min=.78, To_Max=1.10)
+    amt = _node(nt, "MapRange", From_Min=.3, From_Max=.7, To_Min=1 - .22 * k, To_Max=1 + .10 * k)
     nt.links.new(cloud.outputs["Fac"], amt.inputs["Value"])
     tint = nt.nodes.new("ShaderNodeVectorMath")
     tint.operation = "SCALE"

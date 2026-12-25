@@ -235,6 +235,7 @@ PLUSH = .55 if REAL else .34      # how long the fur is
 # cheeks, short thick brows.
 BODY, HEAD, EYES = Vector((1.10, 1.08, .84)), 1.15, 1.24 if REAL else 1.06
 SKIN = dict(rough=.5, sss=.25, sheen=.15) if REAL else dict(rough=.62, sss=.35, sheen=.10)
+FILM = [0.]             # story3d.py: how much of the lifelike skin, longer down and lashes the cute friends get
 IRIS = [.55]            # how much of the eye's own colour shows (story3d.py: more, like light falling into it)
 GLOW = [1.]              # story3d.py makes the friends a little lighter than a room or a garden lets them look
 ROSY = lin("#FF7F96") if REAL else lin("#F2707F")
@@ -262,6 +263,8 @@ class Toon:
         self.furry = spec.get("fur", 0)
         if REAL and not self.furry:
             lifelike.living_skin(self.skin, wet=bool(spec.get("frog")))
+        elif FILM[0] and not self.furry:
+            lifelike.living_skin(self.skin, wet=bool(spec.get("frog")), k=FILM[0])
         self.mouth = None
         self.ears, self.arms, self.lids, self.brows, self.eyes = [], [], [], [], []
         self.closed = []
@@ -313,7 +316,8 @@ class Toon:
     # parts ---------------------------------------------------------
     def _fur(self, ob, colfun, area_count, length, **kw):
         if self.furry:      # short, thick and all lying the same way: plush, not spikes
-            ln = (lambda p, n: PLUSH * length(p, n)) if callable(length) else PLUSH * length
+            plush = PLUSH + .16 * bool(FILM[0])
+            ln = (lambda p, n: plush * length(p, n)) if callable(length) else plush * length
             if REAL:      # a thick soft undercoat, and longer fine hairs over it
                 sd, comb, skip = len(ob.name) * 7 + area_count % 13, kw.get("comb", (0, .15, -.45)), kw.get("skip")
                 k = kw.get("radius", .004) / .004
@@ -463,6 +467,10 @@ class Toon:
                  self.solid(lin(self.s.get("brow", "#5A3A28"))), self.head)
         b.location = q + Vector((0, -.045 if self.furry else -.012, 0))
         self.brows.append((b, b.location.copy(), sx))
+        if FILM[0]:      # a soft dark line of lashes along the upper lid, with a little flick at the outer end
+            arc = [(math.sin(u) * sx, math.cos(u)) for u in np.linspace(-1.15, 1.25, 13)]
+            pts = [Vector((x * r * 1.035, -r * .30, z * r * 1.035)) for x, z in arc] + [Vector((sx * r * 1.17, -r * .28, .46 * r))]
+            tube("lashes", pts, [.003] + list(np.linspace(.006, .0125, 12)) + [.003], material("lash", lin("#1A1010")), e, res=4)
         if self.s.get("lashes"):
             for k in (.35, .75, 1.1):
                 a = Vector((sx * math.sin(k), -.45, math.cos(k))).normalized() * r * 1.05
@@ -553,6 +561,8 @@ class Toon:
             m = self.trunk_mat = material("trunk_" + self.name, self.body_c, **SKIN)
             if REAL:
                 lifelike.living_skin(m, trunk=True)
+            elif FILM[0]:
+                lifelike.living_skin(m, trunk=True, k=FILM[0])
             self.trunk = tube("trunk", [(0, 0, 0)] * 9, [.1] * 9, m, self.head, res=10)
             self.tip = empty("tip", (0, 0, 0), self.head)
             blob("tipm", [((0, 0, -.012), (.089, .089, .045))], m, None, self.tip)

@@ -25,7 +25,7 @@ import toon3d  # noqa: E402
 from cast3d import Friend  # noqa: E402
 from toon3d import BODY, empty, link, lin, material, set_tube  # noqa: E402
 
-toon3d.GLOW[0], toon3d.IRIS[0] = 1.45, 2.1
+toon3d.GLOW[0], toon3d.IRIS[0], toon3d.FILM[0] = 1.45, 2.1, .45
 toon3d.SKIN.update(sheen=.45, rough=.55)      # soft down on the skin catches the light from behind
 LENS, EYE, DIST = 2340.0, 2.6, 9.0
 P3.PROPS.update(F3.PROPS)
