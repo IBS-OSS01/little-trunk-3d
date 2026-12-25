@@ -757,8 +757,100 @@ def kitchen(night):
     hanging_lamp(1.15, 6.6, "#F2444F", night)
 
 
+def chalk(text, x, y, z, size, col):
+    cu = bpy.data.curves.new("t", "FONT")
+    cu.body, cu.size, cu.align_x, cu.extrude, cu.bevel_depth, cu.offset = text, size, "CENTER", .006, .004, .012
+    cu.materials.append(mat(col, rough=.9))
+    ob = link(bpy.data.objects.new("t", cu))
+    ob.location, ob.rotation_euler = (x, y, z), (math.pi / 2, 0, 0)
+
+
+def little_chair(x, y, turn, col):
+    e = empty("ch", (x, y, 0))
+    e.rotation_euler.z = turn
+    c = mat(col, rough=.35, coat=.3)
+    box((0, 0, .46), (.56, .52, .08), c, .04, parent=e)
+    box((0, .25, .72), (.56, .07, .40), c, .06, parent=e)
+    for sx in (-.22, .22):
+        rod([(sx, -.2, .46), (sx * 1.1, -.24, 0)], .035, "#F6C58A", e)
+        rod([(sx, .24, .9), (sx, .24, .46), (sx * 1.1, .28, 0)], .035, "#F6C58A", e)
+
+
+def school(night):
+    """A play school classroom."""
+    a, b = (lin("#CFF0E6"), lin("#BCE7DA")) if not night else (lin("#B9C0EC"), lin("#A7AFE2"))
+
+    def wall(p, n):
+        if p.z < 1.45:
+            return mix(lin("#FFE3A6"), lin("#FFD585"), smooth(.02, .04, abs((p.x / .7) % 1 - .5) * .7)) * (1 if not night else .85)
+        return mix(a, b, smooth(.34, .36, abs((p.x / 1.1) % 1 - .5) * 1.1))
+    shell(wall, wood_floor, night)
+    box((0, WALL - .05, 1.40), (18, .12, .13), "#FFFFFF", .03)
+    # the green board with chalk drawings
+    box((-.55, WALL - .06, 2.35), (3.9, .10, 2.35), "#F0B878", .05)
+    box((-.55, WALL - .11, 2.48), (3.66, .06, 2.09), mat("#3E8F6E", rough=.85), .01)
+    y = WALL - .15
+    chalk("A B C", -1.05, y, 3.78, .62, "#FFFFFF")
+    chalk("1 2 3", -1.05, y, 2.75, .55, "#FFE27A")
+    for r, col in ((.30, "#FFE27A"),):
+        rod([(.65 + math.cos(q) * r, y, 3.80 + math.sin(q) * r) for q in np.linspace(0, 2 * math.pi, 25)], .022, col)
+        for q in np.arange(8) * math.pi / 4:
+            rod([(.65 + math.cos(q) * .38, y, 3.80 + math.sin(q) * .38), (.65 + math.cos(q) * .52, y, 3.80 + math.sin(q) * .52)], .02, col)
+    house = [(.30, 2.70), (.30, 3.02), (.65, 3.30), (1.0, 3.02), (1.0, 2.70), (.30, 2.70)]
+    for p, q in zip(house, house[1:]):
+        rod([(p[0], y, p[1]), ((p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2), (q[0], y, q[1])], .022, "#FFB3C6")
+    box((-.55, WALL - .2, 2.27), (3.9, .22, .07), "#F0B878", .02)
+    for x, c in ((-1.6, "#FFFFFF"), (-1.35, "#FF9FB4"), (-.2, "#FFE27A")):
+        box((x, WALL - .24, 2.34), (.16, .05, .05), c, .02)
+    window(2.75, 3.0, 1.7, 2.1, night, "#FFC46B")
+    # low shelf with boxes, books and toys on the left
+    s = empty("shelf", (-2.95, 3.35, 0))
+    for z in (0, .66, 1.32):
+        box((0, 0, z), (1.75, .7, .08), "#F6C58A", .02, parent=s)
+    for x in (-.87, -.29, .29, .87):
+        box((x, 0, 0), (.07, .7, 1.38), "#F6C58A", .02, parent=s)
+    for i, c in enumerate(["#FF6B6B", "#FFC93C", "#4FA3FF"]):
+        box((-.58 + i * .58, -.06, .10), (.42, .56, .38), c, .05, parent=s)
+        star_art(-2.95 - .58 + i * .58, 3.35 - .36, .30, .10, "#FFFFFF")
+    for i, c in enumerate(["#5CC96B", "#B58CFF", "#FF9F43", "#4FA3FF"]):
+        box((-.76 + i * .115, -.02, .74), (.10, .46, .36 + .05 * (i % 2)), c, .015, parent=s)
+    ball((0, -.1, .94), .20, mat("#FF7BAC", rough=.3, coat=.4), s)
+    for i, (xx, z, c) in enumerate(((.46, .74, "#4FA3FF"), (.70, .74, "#FFC93C"), (.58, .96, "#5CC96B"))):
+        box((xx, -.08, z), (.22, .22, .22), c, .03, parent=s)
+    plant(-3.5, 3.35, .55, "#FF8F6B", 1.40)
+    ball((-2.55, 3.3, 1.78), .27, mat("#6EC1FF", rough=.3, coat=.4))      # a globe
+    for q, r in (((-2.62, 3.08, 1.86), (.13, .05, .10)), ((-2.44, 3.08, 1.70), (.09, .05, .11))):
+        ball(q, r, "#6CCB6A")
+    lathe([(.0, 0), (.18, 0), (.05, .06), (.03, .14)], "#C98A4F", (-2.55, 3.3, 1.40))
+    # hooks with little bags
+    box((-3.45, WALL - .08, 3.45), (1.6, .08, .16), "#F0B878", .03)
+    for i, c in enumerate(["#FF8FB8", "#4FA3FF", "#6CCB6A"]):
+        x = -3.95 + i * .50
+        ball((x, WALL - .18, 3.52), .05, "#FFC93C")
+        rod([(x - .09, WALL - .2, 3.18), (x, WALL - .2, 3.50), (x + .09, WALL - .2, 3.18)], .02, c)
+        blob("hb", [((x, WALL - .24, 2.98), (.20, .12, .22)), ((x, WALL - .26, 2.88), (.21, .13, .14))], mat(c, rough=.6), None, None, voxel=.03)
+    # a round table with paper and pencils, and chairs
+    for tx, ty in ((2.35, 2.55),):
+        lathe([(.42, 0), (.12, .06), (.10, .72), (.25, .78), (.95, .80), (.97, .87), (0, .88)], mat("#FFFFFF", rough=.3, coat=.3), (tx, ty, 0))
+        lathe([(.96, .79), (1.0, .82), (.96, .885)], mat("#FF9F43", rough=.35, coat=.3), (tx, ty, 0))
+        sheet_ = box((tx - .35, ty - .30, .885), (.48, .36, .012), "#FFF9EC", .004, (0, 0, .25))
+        heart(tx - .35, ty - .30, .91, .01)
+        lathe([(0, 0), (.12, 0), (.13, .24), (.11, .24), (.10, .04)], mat("#4FA3FF", rough=.3, coat=.4), (tx + .25, ty, .88))
+        for i, c in enumerate(["#FF6B6B", "#FFC93C", "#5CC96B", "#B58CFF"]):
+            q = i * 1.6
+            rod([(tx + .25, ty, .95), (tx + .25 + math.cos(q) * .12, ty + math.sin(q) * .08, 1.34)], .022, c)
+    little_chair(1.30, 2.75, 1.35, "#FF8FA8")
+    little_chair(3.35, 2.35, -1.2, "#6EC1FF")
+    frame(1.75, 5.6, .95, .95, "#FF9FB4", lambda x, y, z: star_art(x, y, z, .28))
+    frame(-2.55, 5.0, 1.05, 1.0, "#FFC93C", lambda x, y, z: heart(x, y, z, .24))
+    frame(-3.65, 5.3, .9, 1.0, "#5CC7B8", lambda x, y, z: [ball((x + math.cos(q) * .15, y, z + math.sin(q) * .15), (.09, .03, .09), "#FF9F43") for q in np.arange(6) * 1.047] + [ball((x, y - .02, z), (.08, .03, .08), "#FFD43B")])
+    bunting(7.1, ["#FFC93C", "#FF6B8F", "#7CB8FF", "#6CCB6A", "#B58CFF"], night)
+    hanging_lamp(.75, 6.3, "#FF8F6B", night)
+    rug(["#FFF3D6", "#7CC6FF", "#FFF3D6", "#FFC93C", "#FF9FB4"], 2.4, 1.15)
+
+
 OUT = {"meadow": meadow, "park": park, "garden": garden}
-IN = {"room": room, "bathroom": bathroom, "kitchen": kitchen}
+IN = {"room": room, "bathroom": bathroom, "kitchen": kitchen, "school": school}
 
 
 def shoot(kind, night, out, px, spp):

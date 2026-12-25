@@ -28,7 +28,7 @@ from toon3d import BODY, empty, link, lin, material, set_tube  # noqa: E402
 toon3d.GLOW[0] = 1.45
 LENS, EYE, DIST = 2340.0, 2.6, 9.0
 P3.PROPS.update(F3.PROPS)
-FESTIVE = {"room_christmas": F3.room_christmas, "room_newyear": F3.room_newyear, "meadow_christmas": F3.meadow_christmas}
+FESTIVE = {"room_christmas": F3.room_christmas, "room_newyear": F3.room_newyear, "room_birthday": F3.room_birthday, "meadow_christmas": F3.meadow_christmas}
 
 
 def at(x, y, d):
@@ -68,7 +68,11 @@ class Actor:
                 o.hide_render = not on or self.normal[o.name]
 
     def put_hat(self, name):
-        if self.hat is not None or not name:
+        if self.hat is not None:
+            for o in self.hat_parts:      # (a lost hat is off until it is found)
+                self.normal[o.name] = o.hide_render = not name
+            return
+        if not name:
             return
         before = set(bpy.data.objects)
         P3.PROPS[name]()
@@ -81,6 +85,7 @@ class Actor:
         self.hat.location.z, self.hat.scale = top - .10, (.62,) * 3
         self.hat.rotation_euler = (-.10, .12, 0)
         self.parts += new
+        self.hat_parts = new
         self.normal.update({o.name: o.hide_render for o in new})
 
     def pose(self, f, t, out):

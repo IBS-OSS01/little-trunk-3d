@@ -10,9 +10,11 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import outfits  # noqa: E402
 from toon3d import FRIENDS, Toon, blob, empty, fur, lin, link, material, mesh_from, mix, paint, smooth, sphere_arrays, tube  # noqa: E402
 
 WHITE = np.ones(3)
+ON_HEAD = ("bow", "cap", "flower", "sailor", "starclip", "crown", "eggshell")
 
 
 def _cast():
@@ -50,7 +52,13 @@ MORE = {     # what 3D needs on top of the table
 }
 
 
+def split(fid):
+    """"gapu-pyjamas" -> ("gapu", "pyjamas"): a friend and the clothes it wears (outfits.py)."""
+    return (fid + "-").split("-")[:2]
+
+
 def spec(fid):
+    fid = split(fid)[0]
     if fid in FRIENDS:
         return dict(CAST.get(fid, {}), **FRIENDS[fid])
     return dict(CAST[fid], **MORE[fid])
@@ -66,6 +74,9 @@ def ball(name, loc, rad, col, parent, rot=(0, 0, 0), **kw):
 class Friend(Toon):
     def __init__(self, fid, loc=(0, 0, 0), turn=0, size=1.):
         s = spec(fid)
+        fid, s["wear"] = split(fid)
+        if s["wear"] in ("pyjamas", "sport") and s.get("acc") not in ON_HEAD:      # (no scarf or shawl over a nightsuit)
+            s["acc"] = None
         s.setdefault("ears", "none")
         s.setdefault("tail", "none")
         super().__init__(fid, s, loc, turn, size)
@@ -148,6 +159,8 @@ class Friend(Toon):
             if s.get(part):
                 getattr(self, "add_" + part)(s[part])
         self.dress(s.get("acc"), s.get("acc_col", "#FFFFFF"))
+        if s["wear"]:
+            outfits.WEAR[s["wear"]](self)
 
     def _feet(self, col, web=True):
         for sx in (-1, 1):
