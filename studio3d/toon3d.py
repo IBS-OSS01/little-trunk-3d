@@ -235,6 +235,7 @@ PLUSH = .55 if REAL else .34      # how long the fur is
 # cheeks, short thick brows.
 BODY, HEAD, EYES = Vector((1.10, 1.08, .84)), 1.15, 1.24 if REAL else 1.06
 SKIN = dict(rough=.5, sss=.25, sheen=.15) if REAL else dict(rough=.62, sss=.35, sheen=.10)
+IRIS = [.55]            # how much of the eye's own colour shows (story3d.py: more, like light falling into it)
 GLOW = [1.]              # story3d.py makes the friends a little lighter than a room or a garden lets them look
 ROSY = lin("#FF7F96") if REAL else lin("#F2707F")
 
@@ -412,7 +413,7 @@ class Toon:
         def col(q, n):
             a = math.atan2(math.hypot(q.x, q.z), -q.y)
             if not REAL:      # a very dark brown eye, a little lighter at the bottom, with white round it
-                c = mix(dark, mix(dark, iris, .55), smooth(.35, .85, a) * smooth(.25, -.6, q.z / r))
+                c = mix(dark, mix(dark, iris, .55) if IRIS[0] < 1 else iris * IRIS[0], smooth(.35, .85, a) * smooth(.25, -.6, q.z / r))
                 return mix(c, lin("#FFFDFB"), smooth(self.s.get("white", .86), self.s.get("white", .86) + .05, a))
             if a < .64:
                 return dark

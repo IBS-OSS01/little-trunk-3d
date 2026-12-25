@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from calm import calm
+from cinema import polish
 
 
 def pictures(fr, folder):
@@ -35,10 +36,11 @@ def main(scene, folder, out):
         raise SystemExit("%d pictures are missing: %s ..." % (len(lost), lost[:5]))
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "1080x1920", "-r", str(sc["fps"]), "-i", "-",
                           "-c:v", "libx264", "-crf", "13", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
-    for im in calm(pictures(fr, folder)):
+    cams = [q["layers"][0]["cam"] if len(q["layers"]) == 1 else None for q in fr]
+    for im in calm(pictures(fr, folder), cams):
         big = cv2.resize(im, (1080, 1920), interpolation=cv2.INTER_LANCZOS4)
         big = cv2.addWeighted(big, 1.35, cv2.GaussianBlur(big, (0, 0), 1.3), -.35, 0)      # crisp eyes and fur
-        p.stdin.write(np.ascontiguousarray(big).tobytes())
+        p.stdin.write(np.ascontiguousarray(polish(big)).tobytes())
     p.stdin.close()
     if p.wait():
         raise SystemExit("ffmpeg failed")

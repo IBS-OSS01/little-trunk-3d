@@ -1,7 +1,7 @@
-"""Christmas and New Year in 3D: python studio3d/festive.py OUT_DIR tree,star,hat,... | places
+"""Christmas, New Year and birthdays in 3D: python studio3d/festive.py OUT_DIR tree,star,hat,... | places
 
 Props go into assets/toys like the ones of props3d.py; places are festive versions of the room and the meadow
-(place_room_christmas_day.jpg ...), which agent/anim/festive.py shows when a story says "festive": "christmas" / "newyear"."""
+(place_room_christmas_day.jpg ...), which agent/anim/festive.py shows when a story says "festive": "christmas" / "newyear" / "birthday"."""
 import json
 import math
 import os
@@ -119,7 +119,32 @@ def balloon(col="#FFFFFF"):
     lathe([(.0, -.58), (.05, -.60), (.09, -.68), (0, -.69)], mat("#F4F4F4", rough=.2))
 
 
-PROPS = {"xmas_tree": tree, "xmas_star": star, "santa_hat": hat, "party_hat": party_hat, "balloon": balloon,
+def birthday_cake():
+    """Two soft layers with cream, strawberries and a star on top, on a little round table. No candles: nothing hot near children."""
+    lathe([(0, 0), (.62, 0), (.62, .07), (.16, .14), (.13, .80), (0, .80)], shiny("#FFFFFF"))
+    lathe([(0, .80), (1.26, .80), (1.32, .85), (1.32, .92), (1.26, .97), (0, .97)], shiny("#7FD6C2"))
+    lathe([(0, .97), (1.08, .97), (1.14, 1.01), (1.08, 1.05), (0, 1.05)], shiny("#FFFFFF"))
+    for r, z, h, col, cream in ((.92, 1.05, .62, "#FFB3CC", "#FFFFFF"), (.60, 1.67, .52, "#8FCBFF", "#FFF3D6")):
+        lathe([(0, z), (r, z), (r + .02, z + .05), (r + .02, z + h - .08), (r - .05, z + h), (0, z + h)], mat(col, rough=.5, sss=.2))
+        white = mat(cream, rough=.35, sss=.3, coat=.3)
+        lathe([(0, z + h - .06), (r + .05, z + h - .06), (r + .07, z + h), (r, z + h + .06), (0, z + h + .06)], white)
+        n = int(r * 24)
+        for i in range(n):          # the cream runs down a little, and a row of pearls stands at the foot
+            a = i * 2 * math.pi / n
+            d = .10 + .09 * math.sin(i * 2.4)
+            ball((math.cos(a) * (r + .02), math.sin(a) * (r + .02), z + h - .07 - d / 2), (.075, .075, .09 + d / 2), white)
+            ball((math.cos(a) * (r + .03), math.sin(a) * (r + .03), z + .05), .065, white)
+        for i in range(n):          # coloured sugar dots
+            a = -math.pi + (i + .5) * math.pi / n
+            ball((math.cos(a) * (r + .03), math.sin(a) * (r + .03), z + .20 + .09 * (i % 2)), .035, shiny(BULBS[i % 5]))
+    for i in range(9):              # strawberries around the upper layer
+        a = i * 2 * math.pi / 9 + .17
+        ball((math.cos(a) * .77, math.sin(a) * .77, 1.81), (.095, .095, .12), shiny("#F0364A"))
+    star_art(0, -.05, 2.52, .30, "#FFC72E")
+    rod([(0, 0, 2.2), (0, 0, 2.4)], .03, "#FFFFFF")
+
+
+PROPS = {"birthday_cake": birthday_cake, "xmas_tree": tree, "xmas_star": star, "santa_hat": hat, "party_hat": party_hat, "balloon": balloon,
          "present": lambda: present("#E8434F", "#FFD76A"), "present_green": lambda: present("#3DAA62", "#FFFFFF"),
          "present_blue": lambda: present("#4C8FE8", "#FFFFFF")}
 
@@ -207,6 +232,27 @@ def room_newyear(night):
         PL.bunting = _BUNTING
 
 
+def room_birthday(night):
+    """Two strings of bright flags, hanging paper balls, and bunches of balloons in the corners."""
+    def deco(z, cols, n):
+        _BUNTING(z, ["#FF6B8F", "#FFC93C", "#5CC7B8", "#7CB8FF", "#B58CFF"], n)
+        _BUNTING(z - .75, ["#7CB8FF", "#B58CFF", "#FF6B8F", "#FFC93C", "#5CC7B8"], n)
+        for i, x in enumerate(np.arange(-7.6, 7.7, 1.9)):
+            d = .35 + .35 * (i % 2)
+            rod([(x, PL.WALL - .6, z + 1.6), (x, PL.WALL - .6, z - d)], .008, "#FFFFFF")
+            ball((x, PL.WALL - .6, z - d - .22), .24, mat(["#FF8FB8", "#FFD84F", "#8FD0FF"][i % 3], rough=.8, sheen=.4))
+        for x0, s in ((-3.55, 1), (3.75, -1)):
+            for i, (dx, dz) in enumerate(((0, 0), (.62, .28), (.22, .82), (-.45, .62))):
+                c = [(x0 + s * dx, PL.WALL - .75 + .05 * i, 4.35 + dz)][0]
+                rod([(x0, PL.WALL - .7, 1.6), ((x0 + c[0]) / 2, PL.WALL - .7, 3.0), (c[0], c[1], c[2] - .4)], .008, "#FFFFFF")
+                ball(c, (.36, .36, .43), mat(["#FF6B8F", "#FFC93C", "#5FB2FF", "#7BD389"][i], rough=.12, coat=.8, sss=.2))
+    PL.bunting = deco
+    try:
+        PL.room(night)
+    finally:
+        PL.bunting = _BUNTING
+
+
 def _snow_ground():
     N = 200
     v = [Vector(((j / N - .5) * 34, -4.5 + (i / N) ** 1.3 * 27, 0)) for i in range(N + 1) for j in range(N + 1)]
@@ -265,7 +311,7 @@ def meadow_christmas(night):
 
 def shoot_place(name, night, out, px, spp):
     kind, fest = name.split("_")
-    f = {"room_christmas": room_christmas, "room_newyear": room_newyear, "meadow_christmas": meadow_christmas}[name]
+    f = {"room_christmas": room_christmas, "room_newyear": room_newyear, "room_birthday": room_birthday, "meadow_christmas": meadow_christmas}[name]
     where = PL.OUT if kind in PL.OUT else PL.IN
     old, where[kind] = where[kind], f
     try:

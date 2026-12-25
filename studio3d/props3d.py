@@ -536,11 +536,144 @@ def baby_arm(kind):
     fur(ob, lambda p, n: c, 5000, .03, comb=(.4, 0, -.2), radius=.004)
 
 
+# ---- everyday things: bed, school bag, sports (the bed and the screen stand round a friend: one picture behind, one in front)
+QUILT = ["#FFD86B", "#FF9DB5", "#8EDCC4", "#C9B0F5", "#FFB27A"]
+
+
+def bed_back():
+    wood, dark = mat("#A07BE6", rough=.4, coat=.3), mat("#8560D0", rough=.4, coat=.3)
+    n = 40
+    top = [(-3.15 + 6.3 * i / n, 3.9 + 1.15 * math.sin(math.pi * i / n) ** .8) for i in range(n + 1)]
+    for y0, y1, grow, m in ((.75, 1.05, 0., wood), (.68, .80, -.32, dark)):
+        v = [Vector((x * (1 + grow / 3.15), y, z)) for y in (y0, y1) for x, z in [(q[0], .1) for q in top] + [(q[0], q[1] + grow) for q in top]]
+        k = n + 1
+        f = [[i, i + 1, k + i + 1, k + i] for i in range(n)] + [[2 * k + i + 1, 2 * k + i, 3 * k + i, 3 * k + i + 1] for i in range(n)] + [[k + i, k + i + 1, 3 * k + i + 1, 3 * k + i] for i in range(n)]
+        me = mesh_from(v, f + [[0, k, 3 * k, 2 * k], [n, 2 * k + n, 3 * k + n, k + n]])
+        for q in me.polygons:
+            q.use_smooth = False
+        put(me, m)
+    for sx in (-1, 1):
+        lathe([(.0, 0), (.24, 0), (.24, 4.0), (.17, 4.08), (.17, 4.18), (0, 4.2)], wood, (sx * 3.15, .85, 0))
+        ball((sx * 3.15, .85, 4.38), .30, shiny("#FFC93C"))
+    from places import star_art
+    for x, z, r in ((0, 4.42, .26), (-1.15, 4.18, .17), (1.15, 4.18, .17)):
+        star_art(x, .62, z, r, "#FFE27A")
+    blob("pillow", [((x, .25, z), (.95, .42, .85)) for x in (-1.45, -.5, .5, 1.45) for z in (2.25, 3.0)] + [((sx * 2.05, .25, z), (.40, .30, .40)) for sx in (-1, 1) for z in (1.85, 3.45)],
+         mat("#F4F8FF", rough=.95, sheen=.5), None, None, voxel=.07, iters=8)
+    box((0, .55, .3), (6.0, 1.0, 1.2), wood, .1)
+
+
+def bed_front():
+    def quilt(p, n):
+        u, w = p.x / .92, (p.z + .55 * p.y) / .92
+        i, j = math.floor(u + .5), math.floor(w)
+        e = min((u + .5) % 1, 1 - (u + .5) % 1, w % 1, 1 - w % 1) * .92
+        c = lin(QUILT[(i * 2 + j) % 5])
+        d = math.hypot((u + .5) % 1 - .5, w % 1 - .5) * .92
+        c = mix(c, ONE, .85 * smooth(.17, .13, d) if (i + j) % 2 else 0)
+        return mix(lin("#FFF6E4"), c, smooth(.02, .05, e))
+    r = np.random.default_rng(5)
+    q = [((x, .75 + .25 * math.cos(x), z), (.78, .95, .72 + .05 * r.random())) for x in np.linspace(-2.55, 2.55, 8) for z in (.62, 1.15, 1.62)]
+    painted("quilt", q, quilt, rough=.95, coat=0, voxel=.045, iters=10)
+    # the white sheet turned over at the top
+    blob("sheet", [((x, .72 + .25 * math.cos(x), 2.18 + .03 * math.sin(x * 5)), (.52, .92, .24)) for x in np.linspace(-2.75, 2.75, 13)], mat("#FFFFFF", rough=.95, sheen=.4), None, None, voxel=.045, iters=8)
+    for sx in (-1, 1):
+        ball((sx * 2.75, .35, .10), (.24, .24, .16), shiny("#8560D0"))
+
+
+def bag():
+    import outfits
+    e = empty("bag", (0, .2, -.02))
+    e.rotation_euler, e.scale = (.06, 0, math.pi + .22), (1.45,) * 3
+    outfits.bag_shape("#E8432F", "#FFC92E", e)
+    from places import star_art
+    star_art(-.08, -.42, -.22, .13, "#FFFFFF")
+    for sx in (-1, 1):
+        rod([(sx * .34, .16, .40), (sx * .74, .10, .20), (sx * .70, .08, -.30), (sx * .36, .12, -.46)], .05, shiny("#C9331F"))
+
+
+def pajama_top():
+    """The top of Gapu's nightsuit: blue with white polka dots."""
+    import outfits
+    c, d, t = outfits.PYJAMAS["gapu"]
+    f = outfits.dots(c, d, .42, step=.22, size=.062)
+    flat = lambda p, n: f(Vector((math.sin(p.x / .42) * .42, -math.cos(p.x / .42) * .42 * (1 if n.y < .3 else -1), p.z)), n)
+    painted("top", [((0, 0, z), (.40 + .03 * k, .17, .22)) for k, z in enumerate((.26, .08, -.10, -.28))] +
+            [((sx * (.36 + .16 * i), 0, .28 - .17 * i), (.17, .13, .15)) for sx in (-1, 1) for i in range(4)], flat, voxel=.012, rough=.9, coat=0, iters=10)
+    w = mat(t, rough=.9, sheen=.4)
+    for sx in (-1, 1):
+        ball((sx * .13, -.13, .43), (.16, .06, .085), w, None, (0, sx * .45, 0))
+        ball((sx * .90, 0, -.29), (.13, .15, .07), w, None, (0, -sx * .8, 0))
+    for z in (.20, 0, -.20):
+        ball((0, -.185, z), (.045, .025, .045), shiny("#FFD23F"))
+
+
+def football():
+    g = (1 + 5 ** .5) / 2
+    spots = [Vector(q).normalized() for a in (-1, 1) for b in (-g, g) for q in ((0, a, b), (a, b, 0), (b, 0, a))]
+    v, f = sphere_arrays(160, 110)
+    me = mesh_from([q * .46 for q in v], f)
+
+    def col(p, n):
+        d = sorted((p.normalized().angle(s) for s in spots))
+        seam = min(1., abs(d[1] - d[0]) / .035) if d[0] > .36 else 1.
+        return mix(lin("#25304A"), mix(lin("#B9C3D3"), ONE, seam), smooth(.31, .34, d[0]))
+    paint(me, col)
+    e = empty("fb")
+    e.rotation_euler = (.35, .25, .2)
+    put(me, material("football", attr=True, rough=.3, coat=.4), parent=e)
+
+
+def goal():
+    white, net = shiny("#FFFFFF"), mat("#EAF2FF", rough=.8)
+    W, H, D_ = 2.6, 3.9, 1.5
+    for sx in (-1, 1):
+        rod([(sx * W, 0, 0), (sx * W, 0, H)], .11, white)
+        rod([(sx * W, 0, H), (sx * W, D_ * .45, H), (sx * W, D_, .08)], .06, white)
+        rod([(sx * W, 0, .06), (sx * W, D_, .06)], .06, white)
+        ball((sx * W, 0, H), .13, white)
+    rod([(-W, 0, H), (W, 0, H)], .11, white)
+    rod([(-W, D_, .06), (W, D_, .06)], .06, white)
+    back = lambda k: (0, D_ * .45 + D_ * .55 * k, H - (H - .06) * k)      # the net falls from the top bar to the ground
+    for i in range(1, 14):
+        x = -W + 2 * W * i / 14
+        rod([(x, 0, H), (x, *back(0)[1:]), (x, *back(.5)[1:]), (x, *back(1)[1:])], .016, net)
+    for k in np.linspace(0, 1, 10):
+        rod([(-W, *back(k)[1:]), (W, *back(k)[1:])], .016, net)
+    for sx in (-1, 1):
+        for k in np.linspace(.1, .9, 7):
+            rod([(sx * W, 0, back(k)[2]), (sx * W, *back(k)[1:])], .014, net)
+
+
+def screen():
+    """A folding screen to change clothes behind."""
+    from places import heart, star_art
+    wood = mat("#F6C58A", rough=.45, coat=.2)
+    for i, (x, turn, col) in enumerate(((-1.98, .30, "#FFB3C6"), (0, -.30, "#BFE8FF"), (1.98, .30, "#FFE59A"))):
+        e = empty("panel", (x, .30, 0))
+        e.rotation_euler = (0, 0, turn)
+        box((0, .02, .35), (1.85, .06, 4.0), mat(col, rough=.9, sheen=.3), .02, parent=e)
+        for sx in (-1, 1):
+            box((sx * .97, 0, 0), (.16, .18, 4.6), wood, .05, parent=e)
+            ball((sx * .97, 0, 4.66), .13, shiny("#FFC93C"), e)
+        for z in (.22, 4.30):
+            box((0, 0, z), (1.9, .15, .16), wood, .04, parent=e)
+        before = set(bpy.data.objects)
+        for j, (dx, dz) in enumerate(((-.42, 3.6), (.40, 2.9), (-.38, 2.2), (.42, 1.5), (-.40, .85))):
+            if (i + j) % 2:
+                star_art(dx, -.05, dz, .21, "#FFFFFF")
+            else:
+                heart(dx, -.03, dz, .24, "#FFFFFF")
+        for o in set(bpy.data.objects) - before:
+            o.parent = e
+
+
 bin_back, bin_front = crate("#4CB87A", "#3BA06A", "bin")
 box_back, box_front = crate("#FF9F43", "#FFC93C", "box")
 PROPS = {f.__name__.strip("_"): f for f in (apple, orange, mango, strawberry, grapes, banana, carrot, broccoli, candy, ball_, book, cookie, melon,
                                             melon_slice, flower, teddy, paper, toothbrush, stump, wing, flowerpot, pot, toys, cookie_jar,
                                             broccoli_bowl, slide, boot, cup, basin, cloth)}
+PROPS.update({f.__name__: f for f in (bed_back, bed_front, bag, pajama_top, football, goal, screen)})
 PROPS.update(block=block, blanket=bed_blanket, bin_back=bin_back, bin_front=bin_front, box_back=box_back, box_front=box_front,
              block_blue=lambda: block("#4FA3FF", .72), block_yellow=lambda: block("#FFD93B", .72), block_pink=lambda: block("#FF7BA8", .72))
 for col, hx in (("green", "#7BD389"),):

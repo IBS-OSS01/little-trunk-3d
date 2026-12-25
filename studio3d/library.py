@@ -211,6 +211,22 @@ class Studio:
         with open(os.path.join(self.out, self.fid + "_front.json"), "w") as f:
             json.dump({n: self.meta["parts"][n] for n in TURNS}, f)
 
+    def clothes(self):
+        """What an outfit changes: body, arms, legs and the pictures of a turn. Head, ears and tail stay the friend's own."""
+        self.op = 0
+        for name in ("body", "leg0", "leg1"):
+            self.shoot(name, (name,))
+        for i in (0, 1):
+            for d in ANGLES:
+                self.pose()
+                self.arm(i, d)
+                self.shoot("arm%d_%d" % (i, d), ("arm%d" % i,))
+        self.a.root.rotation_euler.z = 0
+        self.front()
+        os.remove(os.path.join(self.out, self.fid + "_front.json"))
+        with open(os.path.join(self.out, self.fid + ".json"), "w") as f:
+            json.dump({"px": PX, "parts": self.meta["parts"]}, f)
+
     def heads(self, names):
         """Only these heads again, for a friend that is finished."""
         path = os.path.join(self.out, self.fid + ".json")
@@ -293,5 +309,6 @@ if __name__ == "__main__":
         if os.path.exists(os.path.join(out, f + ".json")) and "--again" not in sys.argv:
             continue
         t0 = time.time()
-        Studio(f, out, spp).run()
+        studio = Studio(f, out, spp)
+        studio.clothes() if cast3d.split(f)[1] else studio.run()      # ("gapu-pyjamas": only what the outfit changes)
         print("DONE", f, round(time.time() - t0), "s", flush=True)
