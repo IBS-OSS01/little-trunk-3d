@@ -24,19 +24,19 @@ HOW = {  # who: (the voice, the words of the recording)
     "mitthu": ("A chirpy, quick, slightly squeaky young boy cartoon voice, talkative and curious." + END, CURIOUS),
     "chiku": ("A quick, excited eight-year-old boy cartoon voice, light and breathless with joy." + END, BOUNCY),
     "pinku": ("A sweet, sunny six-year-old girl cartoon voice, high and giggly." + END, BOUNCY),
-    "bhuru": ("A deep-for-his-age, round, cuddly ten-year-old boy cartoon voice, slow, cosy and kind." + END, SLEEPY),
+    "bhuru": ("A round, cuddly eight-year-old little boy cartoon voice, a child, slow, cosy and kind." + END, SLEEPY),
     "mikku": ("A soft, small, dreamy six-year-old child cartoon voice, a little sleepy and very cosy." + END, SLEEPY),
-    "gullu": ("A calm, thoughtful, slightly breathy nine-year-old boy cartoon voice, unhurried and wise for his age." + END, SLEEPY),
+    "gullu": ("A calm, slightly breathy seven-year-old little boy cartoon voice, a child, unhurried and wise for his age." + END, SLEEPY),
     "tinku": ("A funny, springy eight-year-old boy cartoon voice, a little croaky, always joking." + END, BOUNCY),
     "banku": ("A cheeky, playful ten-year-old boy cartoon voice, bright, laughing while talking." + END, BOUNCY),
     "zuzu": ("A clear, curious eight-year-old girl cartoon voice, lively and clever." + END, CURIOUS),
     "mishti": ("A tender, slow, sweet five-year-old girl cartoon voice, round and sleepy." + END, SLEEPY),
-    "batu": ("A small, high, amazed five-year-old boy cartoon voice, full of questions." + END, CURIOUS),
+    "batu": ("A tiny, very high, amazed four-year-old child cartoon voice, full of questions." + END, CURIOUS),
     "hima": ("A bubbly, laughing seven-year-old girl cartoon voice, bright as a bell." + END, BOUNCY),
     "tara": ("A gentle, warm twelve-year-old girl cartoon voice, calm like a kind big sister." + END, GENTLE),
-    "shanu": ("A warm, brave eleven-year-old boy cartoon voice, friendly and soft like a kind big brother." + END, GENTLE),
+    "shanu": ("A warm, friendly eight-year-old little boy cartoon voice, a child, soft and kind." + END, GENTLE),
     "baghu": ("A bold, cheerful nine-year-old boy cartoon voice, slightly raspy, brave but clumsy and funny." + END, BOUNCY),
-    "neelu": ("A smooth, curious nine-year-old boy cartoon voice, polite and full of wonder." + END, CURIOUS),
+    "neelu": ("A high, clear, curious seven-year-old little boy cartoon voice, a child, polite and full of wonder." + END, CURIOUS),
     "gauri": ("A mild, caring ten-year-old girl cartoon voice, low, soft and kind." + END, GENTLE),
     "meemi": ("A lively, mischievous seven-year-old girl cartoon voice, slightly husky, giggling." + END, BOUNCY),
     "kanto": ("A shy, soft-spoken seven-year-old boy cartoon voice, careful and sweet." + END, CURIOUS),
@@ -46,7 +46,10 @@ HOW = {  # who: (the voice, the words of the recording)
     "nimmi": ("A tiny, high, quick six-year-old girl cartoon voice, clever and curious." + END, CURIOUS),
     "sona": ("A delicate, kind eight-year-old girl cartoon voice, soft and a little shy." + END, GENTLE),
 }
-VIEW = ("gapu", "moti", "dadi")      # chosen by the owner after listening (2026-12-25): never made again
+CHOSEN = ("gapu", "moti", "dadi")      # chosen by the owner after listening (2026-12-25): never made again
+
+
+CHILD = 270      # Hz: a lower voice sounds grown up
 
 
 def design(part, parts, out):
@@ -57,15 +60,17 @@ def design(part, parts, out):
     import listen
     os.makedirs(out, exist_ok=True)
     m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cpu", dtype=torch.float32, attn_implementation="sdpa")
-    for who in [w for w in HOW if w not in VIEW][part::parts]:
+    have = [f[:-5] for f in os.listdir(os.path.join(HERE, "cast")) if f.endswith(".flac")]
+    for who in [w for w in HOW if w not in CHOSEN and w not in have][part::parts]:      # (delete a recording to make it again)
         how, words = HOW[who]
         best = None
-        for take in range(3):
+        for take in range(6):
             torch.manual_seed(100 + take)
             wavs, sr = m.generate_voice_design(text=words, language="English", instruct=how)
             score, heard = listen.match(wavs[0], sr, words)
             info = dict(take=take, clear=round(score, 2), pitch=listen.pitch(wavs[0], sr), seconds=round(len(wavs[0]) / sr, 1))
             print(who, info, heard, flush=True)
+            score -= max(0, CHILD - info["pitch"]) / 100
             if best is None or score > best[0] + .02:
                 best = (score, wavs[0], info)
             if score > .97:
