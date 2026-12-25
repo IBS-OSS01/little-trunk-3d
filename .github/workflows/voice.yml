@@ -1,0 +1,36 @@
+name: Say lines
+run-name: Say lines
+
+# started by the video project (agent/human_voice.py) with the event "say"
+on:
+  repository_dispatch:
+    types: [say]
+
+permissions:
+  contents: write
+
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: true
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: |
+          (sudo apt-get install -y -qq sox > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq sox > /dev/null)) &
+          uv venv -q -p 3.12 /tmp/v && uv pip install -q -p /tmp/v --torch-backend cpu -r voices/requirements.txt
+          wait
+      - run: |
+          /tmp/v/bin/python voices/speak.py ${{ matrix.part }} 8 /tmp/out
+          TAG="voice-$(python3 -c "import json, os, re; print(re.sub('[^0-9a-f]', '', json.load(open(os.environ['GITHUB_EVENT_PATH']))['client_payload']['id']))")"
+          gh release upload "$TAG" /tmp/out/*.enc
+      - if: failure()
+        run: |
+          TAG="voice-$(python3 -c "import json, os, re; print(re.sub('[^0-9a-f]', '', json.load(open(os.environ['GITHUB_EVENT_PATH']))['client_payload']['id']))")"
+          touch /tmp/failed && gh release upload "$TAG" /tmp/failed --clobber || true

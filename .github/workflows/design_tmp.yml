@@ -1,0 +1,35 @@
+name: Invent the voices
+on:
+  push:
+    branches: ["claude/project-thread-a0s4lh"]
+permissions:
+  contents: read
+jobs:
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sox > /dev/null
+          uv venv -q -p 3.12 /tmp/v && uv pip install -q -p /tmp/v --torch-backend cpu -r voices/requirements.txt
+          uv pip freeze -p /tmp/v
+          /tmp/v/bin/python voices/cast.py design ${{ matrix.part }} 8 /tmp/out
+      - uses: actions/upload-artifact@v4
+        with: {name: "d${{ matrix.part }}", path: /tmp/out}
+  keep:
+    needs: design
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: voices/cast, merge-multiple: true}
+      - run: |
+          git config user.name cartoon-bot; git config user.email cartoon-bot@users.noreply.github.com
+          git add voices/cast && git commit -qm "Voices for the friends [skip ci]" && git push -q origin "HEAD:$GITHUB_REF_NAME"
