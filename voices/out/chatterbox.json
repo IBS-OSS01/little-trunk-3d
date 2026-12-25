@@ -1,0 +1,38 @@
+{
+ "chatterbox_0_gapu": {
+  "seconds": 3.08,
+  "took": 50.7
+ },
+ "chatterbox_1_gapu": {
+  "seconds": 3.2,
+  "took": 38.1
+ },
+ "chatterbox_2_moti": {
+  "seconds": 2.2,
+  "took": 32.6
+ },
+ "chatterbox_3_gapu": {
+  "seconds": 2.6,
+  "took": 34.2
+ },
+ "chatterbox_4_dadi": {
+  "seconds": 3.32,
+  "took": 40.3
+ },
+ "chatterbox_5_gapu": {
+  "seconds": 3.56,
+  "took": 42.2
+ },
+ "chatterbox_6_moti": {
+  "seconds": 3.68,
+  "took": 44.8
+ },
+ "chatterbox_7_gapu": {
+  "seconds": 4.36,
+  "took": 48.0
+ },
+ "chatterbox_8_gapu": {
+  "seconds": 3.32,
+  "took": 39.5
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "qwen0.6_0_gapu": {
+  "seconds": 2.64,
+  "took": 25.1
+ },
+ "qwen0.6_1_gapu": {
+  "seconds": 2.72,
+  "took": 25.6
+ },
+ "qwen0.6_2_moti": {
+  "seconds": 4.72,
+  "took": 39.8
+ },
+ "qwen0.6_3_gapu": {
+  "seconds": 2.8,
+  "took": 25.6
+ },
+ "qwen0.6_4_dadi": {
+  "seconds": 3.92,
+  "took": 32.2
+ },
+ "qwen0.6_5_gapu": {
+  "seconds": 3.28,
+  "took": 28.0
+ },
+ "qwen0.6_6_moti": {
+  "seconds": 2.72,
+  "took": 27.8
+ },
+ "qwen0.6_7_gapu": {
+  "seconds": 2.88,
+  "took": 25.5
+ },
+ "qwen0.6_8_gapu": {
+  "seconds": 2.96,
+  "took": 26.5
+ },
+ "qwen1.7_0_gapu": {
+  "seconds": 3.12,
+  "took": 35.2
+ },
+ "qwen1.7_1_gapu": {
+  "seconds": 3.44,
+  "took": 37.7
+ },
+ "qwen1.7_2_moti": {
+  "seconds": 2.64,
+  "took": 35.3
+ },
+ "qwen1.7_3_gapu": {
+  "seconds": 1.84,
+  "took": 25.4
+ },
+ "qwen1.7_4_dadi": {
+  "seconds": 3.04,
+  "took": 34.5
+ },
+ "qwen1.7_5_gapu": {
+  "seconds": 2.8,
+  "took": 32.6
+ },
+ "qwen1.7_6_moti": {
+  "seconds": 2.4,
+  "took": 32.9
+ },
+ "qwen1.7_7_gapu": {
+  "seconds": 3.76,
+  "took": 40.6
+ },
+ "qwen1.7_8_gapu": {
+  "seconds": 2.32,
+  "took": 28.9
+ }
+}
