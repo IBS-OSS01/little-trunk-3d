@@ -1,0 +1,217 @@
+{
+ "chatterbox_0_gapu.wav": {
+  "heard": "Whoa! Where is my mango going?",
+  "pitch": 460,
+  "liveliness_semitones": 5.36
+ },
+ "chatterbox_1_gapu.wav": {
+  "heard": "Uh-oh! My mango is gone!",
+  "pitch": 375,
+  "liveliness_semitones": 3.91
+ },
+ "chatterbox_2_moti.wav": {
+  "heard": "Oops, that is a boot! Haha!",
+  "pitch": 427,
+  "liveliness_semitones": 2.25
+ },
+ "chatterbox_3_gapu.wav": {
+  "heard": "Look, look, look! I found it!",
+  "pitch": 556,
+  "liveliness_semitones": 2.29
+ },
+ "chatterbox_4_dadi.wav": {
+  "heard": "Well done, my dear. Will you share it with us?",
+  "pitch": 279,
+  "liveliness_semitones": 4.95
+ },
+ "chatterbox_5_gapu.wav": {
+  "heard": "Yes, here is some mango for you, daddy!",
+  "pitch": 422,
+  "liveliness_semitones": 3.59
+ },
+ "chatterbox_6_moti.wav": {
+  "heard": "Thank you, Gappu. You are the best!",
+  "pitch": 401,
+  "liveliness_semitones": 6.77
+ },
+ "chatterbox_7_gapu.wav": {
+  "heard": "Can you count with me? One, two, three!",
+  "pitch": 453,
+  "liveliness_semitones": 3.84
+ },
+ "chatterbox_8_gapu.wav": {
+  "heard": "Good night, my friends. Sleep well.",
+  "pitch": 458,
+  "liveliness_semitones": 3.88
+ },
+ "qwen0.6_0_gapu.wav": {
+  "heard": "Whoa! Where is my mango going?",
+  "pitch": 532,
+  "liveliness_semitones": 5.6
+ },
+ "qwen0.6_1_gapu.wav": {
+  "heard": "Uh-oh! My mango is gone!",
+  "pitch": 428,
+  "liveliness_semitones": 4.07
+ },
+ "qwen0.6_2_moti.wav": {
+  "heard": "Oops! That is a boot! Ha ha!",
+  "pitch": 372,
+  "liveliness_semitones": 2.39
+ },
+ "qwen0.6_3_gapu.wav": {
+  "heard": "Look, look, look! I found it!",
+  "pitch": 590,
+  "liveliness_semitones": 2.24
+ },
+ "qwen0.6_4_dadi.wav": {
+  "heard": "Well done, my dear. Will you share it with us?",
+  "pitch": 246,
+  "liveliness_semitones": 3.87
+ },
+ "qwen0.6_5_gapu.wav": {
+  "heard": "Yes! Here's some mango for you, Daddy!",
+  "pitch": 408,
+  "liveliness_semitones": 3.42
+ },
+ "qwen0.6_6_moti.wav": {
+  "heard": "Thank you, Gappu! You are the best!",
+  "pitch": 458,
+  "liveliness_semitones": 2.7
+ },
+ "qwen0.6_7_gapu.wav": {
+  "heard": "Can you count with me? One, two, three!",
+  "pitch": 508,
+  "liveliness_semitones": 3.17
+ },
+ "qwen0.6_8_gapu.wav": {
+  "heard": "Good night, my friends. Sleep well.",
+  "pitch": 373,
+  "liveliness_semitones": 3.89
+ },
+ "qwen1.7_0_gapu.wav": {
+  "heard": "Whoa, where is my mango going?",
+  "pitch": 455,
+  "liveliness_semitones": 4.26
+ },
+ "qwen1.7_1_gapu.wav": {
+  "heard": "Uh-oh! My mango is gone!",
+  "pitch": 401,
+  "liveliness_semitones": 2.6
+ },
+ "qwen1.7_2_moti.wav": {
+  "heard": "Oops, that is a boot, ha ha!",
+  "pitch": 343,
+  "liveliness_semitones": 3.05
+ },
+ "qwen1.7_3_gapu.wav": {
+  "heard": "Look, look, look! I found it!",
+  "pitch": 551,
+  "liveliness_semitones": 2.22
+ },
+ "qwen1.7_4_dadi.wav": {
+  "heard": "Well done, my dear. Will you share it with us?",
+  "pitch": 279,
+  "liveliness_semitones": 3.79
+ },
+ "qwen1.7_5_gapu.wav": {
+  "heard": "Yes! Here's some mango for you, Daddy!",
+  "pitch": 440,
+  "liveliness_semitones": 3.84
+ },
+ "qwen1.7_6_moti.wav": {
+  "heard": "Thank you, Gopu! You're the best!",
+  "pitch": 438,
+  "liveliness_semitones": 2.28
+ },
+ "qwen1.7_7_gapu.wav": {
+  "heard": "Can you count with me? One, two, three!",
+  "pitch": 450,
+  "liveliness_semitones": 4.45
+ },
+ "qwen1.7_8_gapu.wav": {
+  "heard": "Goodnight, my friends. Sleep well.",
+  "pitch": 361,
+  "liveliness_semitones": 3.89
+ },
+ "ref_dadi_0.wav": {
+  "heard": "Oh, my little ones. Come and sit with me. It is getting late, isn't it? Let me tell you a story about the moon and the stars.",
+  "pitch": 234,
+  "liveliness_semitones": 3.7
+ },
+ "ref_dadi_1.wav": {
+  "heard": "Oh, my little ones, come and sit with me. It is getting late, isn't it? Let me tell you a story about the moon and the stars.",
+  "pitch": 278,
+  "liveliness_semitones": 3.79
+ },
+ "ref_gapu_0.wav": {
+  "heard": "Wow, look at that! I was walking in the garden and then... Oh no, I dropped my big yellow ball! Hehe, can you help me find it?",
+  "pitch": 474,
+  "liveliness_semitones": 3.39
+ },
+ "ref_gapu_1.wav": {
+  "heard": "Oh, wow, look at that! I was walking in the garden and then, oh no, I dropped my big yellow ball! Hehe, can you help me find it?",
+  "pitch": 498,
+  "liveliness_semitones": 3.62
+ },
+ "ref_gapu_2.wav": {
+  "heard": "Wow, look at that! I was walking in the garden, and then, oh no, I dropped my big yellow ball! Hee hee! Can you help me find it?",
+  "pitch": 485,
+  "liveliness_semitones": 2.86
+ },
+ "ref_moti_0.wav": {
+  "heard": "Hey! Wait for me! I can jump so high! Watch this! One, two, three! Haha! That was so much fun! Let's do it again!",
+  "pitch": 420,
+  "liveliness_semitones": 5.0
+ },
+ "ref_moti_1.wav": {
+  "heard": "Ah, hey, wait for me! I can jump so high, watch this! One, two, three? Haha, that was so much fun! Let's do it again!",
+  "pitch": 348,
+  "liveliness_semitones": 3.71
+ },
+ "today_0_gapu.mp3": {
+  "heard": "Whoa! Where is my mango going?",
+  "pitch": 306,
+  "liveliness_semitones": 9.12
+ },
+ "today_1_gapu.mp3": {
+  "heard": "Oh, my mango is gone.",
+  "pitch": 288,
+  "liveliness_semitones": 9.04
+ },
+ "today_2_moti.mp3": {
+  "heard": "Boots? That is a boot. Ha ha!",
+  "pitch": 316,
+  "liveliness_semitones": 1.66
+ },
+ "today_3_gapu.mp3": {
+  "heard": "Look! Look! Look! I found it!",
+  "pitch": 315,
+  "liveliness_semitones": 2.0
+ },
+ "today_4_dadi.mp3": {
+  "heard": "Well done, my dear. Will you share it with us?",
+  "pitch": 215,
+  "liveliness_semitones": 4.74
+ },
+ "today_5_gapu.mp3": {
+  "heard": "Yes. Here is some mango for you, Daddy.",
+  "pitch": 276,
+  "liveliness_semitones": 8.75
+ },
+ "today_6_moti.mp3": {
+  "heard": "Thank you, Gapu. You are the best.",
+  "pitch": 295,
+  "liveliness_semitones": 3.33
+ },
+ "today_7_gapu.mp3": {
+  "heard": "Can you count with me? One, two, three.",
+  "pitch": 310,
+  "liveliness_semitones": 2.56
+ },
+ "today_8_gapu.mp3": {
+  "heard": "Goodnight, my friends. Sleep well.",
+  "pitch": 295,
+  "liveliness_semitones": 2.78
+ }
+}
