@@ -73,6 +73,13 @@ elif MODE == "chatterbox":
         t0 = time.time()
         w = m.generate(text, audio_prompt_path=os.path.join(OUT, f"ref_{who}_0.wav"), exaggeration=feel, cfg_weight=.4)
         save(f"chatterbox_{i}_{who}", w.numpy(), m.sr, t0)
+elif MODE == "edge":  # the voices of today's videos, for comparison
+    import asyncio
+    import edge_tts
+    V = {"gapu": ("en-US-AnaNeural", "-5%", "+0Hz"), "moti": ("en-US-AnaNeural", "+3%", "-6Hz"), "dadi": ("en-GB-MaisieNeural", "-15%", "-6Hz")}
+    for i, (who, text, _) in enumerate(SCENE):
+        v, rate, pitch = V[who]
+        asyncio.run(edge_tts.Communicate(text, v, rate=rate, pitch=pitch).save(os.path.join(OUT, f"today_{i}_{who}.mp3")))
 else:  # what does a listener's computer hear, and how lively is the melody of the voice?
     import glob
     import librosa
@@ -80,8 +87,8 @@ else:  # what does a listener's computer hear, and how lively is the melody of t
     from faster_whisper import WhisperModel
     m = WhisperModel("small.en", device="cpu", compute_type="int8")
     for p in sorted(glob.glob(OUT + "/*.wav") + glob.glob(OUT + "/*.mp3")):
-        heard = " ".join(s.text.strip() for s in m.transcribe(p, beam_size=5)[0])
         y, sr = librosa.load(p, sr=16000)
+        heard = " ".join(s.text.strip() for s in m.transcribe(y, beam_size=5)[0])
         f0, ok, _ = librosa.pyin(y, fmin=80, fmax=700, sr=sr)
         f = f0[ok & ~np.isnan(f0)]
         log[os.path.basename(p)] = {"heard": heard, "pitch": round(float(np.median(f))) if len(f) else 0,

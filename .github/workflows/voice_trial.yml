@@ -17,20 +17,12 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox libsndfile1
       - run: nproc; free -g; df -h /
-      - name: Invent the voices, then say the scene (Qwen3-TTS)
-        run: |
-          uv venv -q -p 3.12 /tmp/q && uv pip install -q -p /tmp/q --torch-backend cpu qwen-tts soundfile
-          /tmp/q/bin/python voices/trial.py design out
-          /tmp/q/bin/python voices/trial.py qwen out
-      - name: The same scene (Chatterbox)
-        if: always()
-        run: |
-          uv venv -q -p 3.11 /tmp/c && uv pip install -q -p /tmp/c --torch-backend cpu chatterbox-tts soundfile "setuptools<80"
-          /tmp/c/bin/python voices/trial.py chatterbox out
       - name: Listen back
         if: always()
         run: |
-          uv venv -q -p 3.12 /tmp/w && uv pip install -q -p /tmp/w faster-whisper librosa soundfile
+          uv venv -q -p 3.12 /tmp/w && uv pip install -q -p /tmp/w edge-tts faster-whisper librosa soundfile
+          mv voices/out out
+          /tmp/w/bin/python voices/trial.py edge out
           /tmp/w/bin/python voices/trial.py check out
       - name: Save the recordings
         if: always()
