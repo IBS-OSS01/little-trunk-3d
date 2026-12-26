@@ -1,0 +1,38 @@
+name: Voice cache trial
+
+# started by the video project (agent/human_voice.py) with the event "say"
+on:
+  push:
+    branches: ["claude/project-thread-a0s4lh"]
+
+permissions:
+  contents: write
+
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: |
+          (sudo apt-get install -y -qq sox > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq sox > /dev/null)) &
+          uv venv -q -p 3.12 /tmp/v && uv pip install -q -p /tmp/v --torch-backend cpu -r voices/requirements.txt
+          wait
+      - uses: actions/cache@v4
+        id: models
+        with:
+          path: ~/.cache/huggingface
+          key: voice-models-1
+      - if: steps.models.outputs.cache-hit != 'true'
+        run: bash voices/models.sh /tmp/v/bin
+      - env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          GITHUB_EVENT_PATH=$PWD/voices/test_event.json /tmp/v/bin/python voices/speak.py ${{ matrix.part }} 8 /tmp/out
