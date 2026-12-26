@@ -20,13 +20,15 @@ def longest(text):
 def main(part, parts, out):
     import soundfile as sf
     import torch
+    from huggingface_hub import snapshot_download
     from qwen_tts import Qwen3TTSModel
 
     import listen
     from cast import HOW
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
         job = json.load(f)["client_payload"]
-    m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-Base", device_map="cpu", dtype=torch.float32, attn_implementation="sdpa")
+    # (a folder, not a name: with a name the library asks Hugging Face something every time, even when all files are here)
+    m = Qwen3TTSModel.from_pretrained(snapshot_download("Qwen/Qwen3-TTS-12Hz-1.7B-Base"), device_map="cpu", dtype=torch.float32, attn_implementation="sdpa")
     voices = {}
     with tempfile.TemporaryDirectory() as tmp:
         for i, (who, text) in list(enumerate(job["lines"]))[part::parts]:
