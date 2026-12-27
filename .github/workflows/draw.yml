@@ -87,6 +87,9 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ secrets.WAKE_TOKEN }}
+          NOTE: ${{ github.event.head_commit.message }}      # "wake from 2027-01-05T03:23:00Z": the film is not needed earlier
         run: |
+          FROM=$(sed -n 's/^wake from //p' <<< "$NOTE")
+          if [ -n "$FROM" ] && [ "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \< "$FROM" ]; then echo "Ready long before its time ($FROM): a timer fetches it."; exit 0; fi
           if [ -z "$GH_TOKEN" ]; then echo "No key: a timer finds the film."; exit 0; fi
           gh api -X POST "repos/${{ github.repository_owner }}/kids-cartoon-agent/actions/workflows/daily.yml/dispatches" -f ref=main -f "inputs[drawn]=${GITHUB_REF_NAME#job/}"
