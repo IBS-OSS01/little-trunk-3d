@@ -25,7 +25,7 @@ jobs:
   draw:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 200
     strategy:
       fail-fast: false
       max-parallel: 16
@@ -75,8 +75,12 @@ jobs:
           else
             python studio3d/join.py scene.json frames "$NAME.mp4"; FILE="$NAME.mp4"
           fi
-          gh release delete "$NAME" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$NAME" "$FILE" --title "$NAME" --notes "Silent film" --target "$GITHUB_SHA"
+          for TRY in 1 2 3 4; do      # (GitHub sometimes answers with an error for a moment; the drawn film must not be lost for that)
+            gh release delete "$NAME" --yes --cleanup-tag 2>/dev/null || true
+            gh release create "$NAME" "$FILE" --title "$NAME" --notes "Silent film" --target "$GITHUB_SHA" && exit 0
+            sleep $((TRY * 20))
+          done
+          exit 1
 
   wake:
     # the daily videos (job/d...): tell the video project that the drawing has ended, well or not
