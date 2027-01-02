@@ -98,6 +98,28 @@ def groups(a):
     return {k: [o for o in v if o.type != "EMPTY"] for k, v in g.items()}
 
 
+def beside(a, i, r, long=1.):
+    """r (how an arm is turned, seen from the hips), with the arm lifted away to its own side just as far as it needs to lie
+    on the round body, not inside it."""
+    down, out = r @ Vector((0, 0, -1)), Vector(((-1, 1)[i], 0, 0))
+    axis = down.cross(out)
+    if not a.belly or axis.length < .05:      # (it points straight out already)
+        return r
+    shoulder, axis = Vector(a.arms[i].location), axis.normalized()
+
+    def free(lift):
+        d = Matrix.Rotation(lift, 3, axis) @ down
+        return all(sum(((shoulder[n] + d[n] * at * long - c[n] * T.BODY[n]) / ((e[n] + .05) * T.BODY[n])) ** 2 for n in range(3)) >= 1
+                   for c, e in a.belly for at in (.30, .42))
+    if free(0.):
+        return r
+    lo, hi = 0., min(1.2, down.angle(out))
+    for _ in range(10):
+        m = (lo + hi) / 2
+        lo, hi = (lo, m) if free(m) else (m, hi)
+    return Matrix.Rotation(hi, 3, axis) @ r
+
+
 class Studio:
     def __init__(self, fid, out, spp, turn=TURN):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -131,7 +153,7 @@ class Studio:
         # an unseen ball where the head is, so the chest still has a soft shadow under the chin
         self.shade = T.blob("shade", [((0, -.03, .53), (.44, .42, .42))], self.a.solid(self.a.body_c), None, self.a.head)
         self.shade.visible_camera = False
-        self.meta = dict({"px": PX, "parts": {}, "points": {}}, **({"real": True} if T.REAL else {}))
+        self.meta = dict({"px": PX, "parts": {}, "points": {}}, **({"real": True} if T.REAL else {}), **({"limb": True} if self.a.s.get("limb") else {}))
 
     def pose(self, **kw):
         kw.setdefault("blink", 0.)
@@ -143,14 +165,15 @@ class Studio:
         for sh in a.arms:
             sh.rotation_euler = (0, 0, 0)
 
-    def arm(self, i, deg):
-        """Turn an arm in the picture's own plane, so that a flat turn afterwards still looks right."""
+    def arm(self, i, deg, real=False):
+        """Turn an arm in the picture's own plane, so that a flat turn afterwards still looks right. real: beside the body."""
         sh = self.a.arms[i]
         bpy.context.view_layer.update()
         w = (self.a.hips.matrix_world).to_3x3().normalized()
         sgn = -1 if i == 0 else 1
         r = Matrix.Rotation(-sgn * math.radians(deg), 3, "Y")
-        sh.rotation_euler = (w.inverted() @ r @ w).to_euler()
+        r = w.inverted() @ r @ w
+        sh.rotation_euler = (beside(self.a, i, r) if real else r).to_euler()
 
     def spot(self, p):
         """World point -> units from the feet (x right, y down)."""
@@ -206,10 +229,26 @@ class Studio:
             a.root.scale = (a.size,) * 3
             a.hips.scale, a.hips.rotation_euler, a.head.rotation_euler = (1, 1, 1), (0, 0, 0), (0, 0, .12 * k)
             for i in (0, 1):
-                self.arm(i, 12)
+                self.arm(i, 22, real=True)
             self.shoot(name, tuple(g for g in self.g if g != "trunk"))      # (the video maker adds the moving trunk)
         with open(os.path.join(self.out, self.fid + "_front.json"), "w") as f:
             json.dump({n: self.meta["parts"][n] for n in TURNS}, f)
+
+    def clothes(self):
+        """What an outfit changes: body, arms, legs and the pictures of a turn. Head, ears and tail stay the friend's own."""
+        self.op = 0
+        for name in ("body", "leg0", "leg1"):
+            self.shoot(name, (name,))
+        for i in (0, 1):
+            for d in ANGLES:
+                self.pose()
+                self.arm(i, d)
+                self.shoot("arm%d_%d" % (i, d), ("arm%d" % i,))
+        self.a.root.rotation_euler.z = 0
+        self.front()
+        os.remove(os.path.join(self.out, self.fid + "_front.json"))
+        with open(os.path.join(self.out, self.fid + ".json"), "w") as f:
+            json.dump({"px": PX, "parts": self.meta["parts"]}, f)
 
     def heads(self, names):
         """Only these heads again, for a friend that is finished."""
@@ -293,5 +332,6 @@ if __name__ == "__main__":
         if os.path.exists(os.path.join(out, f + ".json")) and "--again" not in sys.argv:
             continue
         t0 = time.time()
-        Studio(f, out, spp).run()
+        studio = Studio(f, out, spp)
+        studio.clothes() if cast3d.split(f)[1] else studio.run()      # ("gapu-pyjamas": only what the outfit changes)
         print("DONE", f, round(time.time() - t0), "s", flush=True)
