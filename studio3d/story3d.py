@@ -16,19 +16,24 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import acting  # noqa: E402
+import cinema  # noqa: E402
 import festive as F3  # noqa: E402
 import library  # noqa: E402
-import lifelike  # noqa: E402
 import places as P  # noqa: E402
+import realworld as RW  # noqa: E402
+import worlds  # noqa: E402,F401  (its places join the lists of places.py)
 import props3d as P3  # noqa: E402
 import toon3d  # noqa: E402
 from cast3d import Friend  # noqa: E402
 from toon3d import BODY, empty, link, lin, material, set_tube  # noqa: E402
 
-toon3d.GLOW[0] = 1.45
+toon3d.GLOW[0], toon3d.IRIS[0], toon3d.FILM[0] = 1.45, 2.1, .45
+toon3d.SKIN.update(sheen=.45, rough=.55)      # soft down on the skin catches the light from behind
 LENS, EYE, DIST = 2340.0, 2.6, 9.0
+SOFT = .12              # how much a full squash or stretch (1 or -1) changes the height: soft like the drawings, never a flat head
 P3.PROPS.update(F3.PROPS)
-FESTIVE = {"room_christmas": F3.room_christmas, "room_newyear": F3.room_newyear, "meadow_christmas": F3.meadow_christmas}
+FESTIVE = {"room_christmas": F3.room_christmas, "room_newyear": F3.room_newyear, "room_birthday": F3.room_birthday, "meadow_christmas": F3.meadow_christmas}
 
 
 def at(x, y, d):
@@ -68,7 +73,11 @@ class Actor:
                 o.hide_render = not on or self.normal[o.name]
 
     def put_hat(self, name):
-        if self.hat is not None or not name:
+        if self.hat is not None:
+            for o in self.hat_parts:      # (a lost hat is off until it is found)
+                self.normal[o.name] = o.hide_render = not name
+            return
+        if not name:
             return
         before = set(bpy.data.objects)
         P3.PROPS[name]()
@@ -81,6 +90,7 @@ class Actor:
         self.hat.location.z, self.hat.scale = top - .10, (.62,) * 3
         self.hat.rotation_euler = (-.10, .12, 0)
         self.parts += new
+        self.hat_parts = new
         self.normal.update({o.name: o.hide_render for o in new})
 
     def pose(self, f, t, out):
@@ -101,11 +111,14 @@ class Actor:
         up = f["up"] * per
         ex, ey, lift = f.get("look") or (0, 0, 0)
         a.pose(t, look=(-.30 * s * (1 - abs(ex)) + 1.1 * ex, -.9 * ey), blink=mix.get("blink", 0.), talk=mix.get("talk", 0.), brow=mix.get("brow", 0.) + .8 * lift, sad=mix.get("sad", 0.),
-               hop=0., squash=.20 * f["squash"], turn=s * (.46 + .50 * w), yaw=s * (.14 - .30 * w), ear=f["swing"], arms=((0, 0), (0, 0)))
+               hop=0., squash=SOFT * max(-1., min(1., f["squash"])), turn=s * (.46 + .50 * w), yaw=s * (.14 - .30 * w), nod=f["nod"], ear=f["swing"] + f["flop"], arms=((0, 0), (0, 0)))
         a.root.location.z += up
-        a.root.rotation_euler.y = f["lean"]
-        a.head.rotation_euler.y += f["tilt"]
-        a.tail.rotation_euler.z = 2.2 * f["tail"]
+        a.root.rotation_euler.y = f["lean"] + f["rock"]
+        st = f["st"]      # long and thin or short and round (acting.py); the head keeps more of its shape than the body
+        a.root.scale = Vector((a.root.scale.x * (1 - st / 2), a.root.scale.y * (1 - st / 2), a.root.scale.z * (1 + st)))
+        a.head.scale = (1 + .28 * st, 1 + .28 * st, 1 - .55 * st)
+        a.head.rotation_euler.y += f["tilt"] + f["cock"]
+        a.tail.rotation_euler.z = 2.2 * f["tail"] + .8 * f["flop"]
         for e, (r, lift) in zip(self.legs, f["legs"]):
             e.rotation_euler.x = r * (1.25 if w > .3 else .8)
             e.location.z = .36 * BODY.z + lift
@@ -127,11 +140,13 @@ class Actor:
             a.hips.rotation_euler = r.to_euler()
             a.hips.location = pivot - r @ pivot - Vector((0, 0, down))
             bpy.context.view_layer.update()
+        a.hips.location += a.root.matrix_world.to_3x3().inverted() @ Vector((f["sway"] * per, 0, 0))      # the weight goes over one foot
+        bpy.context.view_layer.update()
         inv = a.hips.matrix_world.to_3x3().normalized().inverted()
         for i, sh in enumerate(a.arms):
             deg, long = f["arms"][i]
             r = Matrix.Rotation((1 if i == 0 else -1) * math.radians(deg) + sd * stoop, 3, "Y")
-            sh.rotation_euler = (inv @ r @ inv.inverted()).to_euler()
+            sh.rotation_euler = library.beside(a, i, inv @ r @ inv.inverted(), long).to_euler()
             sh.scale = (1, 1, long)
         if f.get("trunk"):
             self.trunk(f, per)
@@ -223,25 +238,25 @@ class Set:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         P._FL.clear()
         P.rng.seed(sum(map(ord, kind)))
-        self.out = kind in P.OUT
-        build = FESTIVE.get("%s_%s" % (kind, fest)) or P.OUT.get(kind) or P.IN[kind]
-        if self.out:
-            P.sky(night)
+        real = kind in RW.PLACES
+        P.LEVEL[0] = real
+        self.out = real or kind in P.OUT
+        build = None if real else FESTIVE.get("%s_%s" % (kind, fest)) or P.OUT.get(kind) or P.IN[kind]
+        if real:
+            RW.build(kind, night)
+        elif self.out:
+            P.sky(night, P.FAR.get("snow" if fest == "christmas" else kind, "#5E7F45"))
             build(night)
             if night:
-                P.world("#4A5FC0", "#5B4B9A", .42)
-                P.lamp("SUN", (6, -4, 9), (0, 0, 0), .15, 1.5, "#A9BCFF")
                 glow = material("fly", lin("#FFE98A"), emit=14.)
                 for _ in range(26):
                     x, y = P.rng.uniform(-6, 6), P.rng.uniform(1.5, 9)
                     P.ball((x, y, P.gz(x, y) + P.rng.uniform(.5, 2.6)), .028, glow)
-            else:
-                P.world("#BFE0FF", "#FFF0D0", .75)
-                P.lamp("SUN", (-5, -8, 8), (0, 0, 0), .10, 3.3, "#FFEBC4")
-                P.lamp("SUN", (2.5, -9, 2.6), (0, 0, 1), .9, 1.5, "#FFF6E8")      # light from our side, so the faces are never dark
         else:
-            lifelike.window_light() if not night else P.indoor_light(night)
             build(night)
+        exposure = RW.light(RW.NOW["mood"], True) if real else cinema.light(self.out, night)
+        self.air = cinema.Air(self.out, night, snow=kind == "snow", some=.25 if real else 1.)
+        self.soft = RW.OPEN if real else cinema.OPEN
         self.cast = {}
         for ly in layers:
             for f in ly["friends"]:
@@ -264,7 +279,9 @@ class Set:
         r.threads_mode, r.threads = "FIXED", int(os.environ.get("THREADS", os.cpu_count() or 4))
         r.resolution_x, r.resolution_y = a.w, a.w * 16 // 9
         sc.view_settings.view_transform = "Khronos PBR Neutral"
-        sc.view_settings.exposure = -.05 if kind == "bathroom" else .15
+        if self.out:
+            RW.camera(cam)
+        sc.view_settings.exposure = exposure if real else (.55 if night and kind != "snow" else .12) if self.out else 0. if night else {"bathroom": -.75, "school": -.38, "kitchen": -.25, "artroom": -.32, "lounge": -.22}.get(kind, -.10)
         r.image_settings.file_format, r.image_settings.quality = "JPEG", 95
 
     def draw(self, ly, t, path):
@@ -275,6 +292,8 @@ class Set:
         self.things.put(ly["things"], self.out)
         drift, far = .16 * math.sin(t * .42), DIST / s       # the camera floats a little: near and far things slide past each other
         self.cam.location = ((540 - tx - 540 * s) / (260 * s) + drift, -far, (1600 * s + ty - 960) / (260 * s))
+        cinema.lens(self.cam, far, self.soft)
+        self.air.move(t)
         self.cam.data.shift_x = -drift * LENS / far / 1920
         bpy.context.scene.render.filepath = path
         bpy.context.scene.cycles.seed = 7      # always the same, or grass and leaves shimmer from picture to picture
@@ -293,7 +312,7 @@ def main():
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     with open(a.scene) as f:
-        sc = json.load(f)
+        sc = acting.play(json.load(f))
     jobs = [(key(ly), i, j) for i, fr in enumerate(sc["frames"]) for j, ly in enumerate(fr["layers"])]
     if a.frames:
         want = set(map(int, a.frames.split(",")))

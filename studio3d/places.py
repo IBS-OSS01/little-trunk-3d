@@ -92,34 +92,13 @@ def sky_material(top, mid, low, night, power=1.):
     return m
 
 
-def sky(night, y=26.):
-    lo, mid, hi = ("#6A5FB5", "#37408F", "#151C52") if night else ("#E4F6FF", "#A9DCFF", "#5DB2F7")
-    stars = [(rng.uniform(-14, 14), rng.uniform(4, 15), rng.uniform(.03, .07)) for _ in range(120)] if night else []
-
-    def col(p, n):
-        k = p.z / 14
-        return mix(lin(lo), lin(mid), smooth(.0, .45, k)) if k < .45 else mix(lin(mid), lin(hi), smooth(.45, 1., k))
-    v, f, nx, nz = [], [], 40, 90
-    for j in range(nz + 1):
-        for i in range(nx + 1):
-            v.append(Vector(((i / nx - .5) * 44, y, -3 + j / nz * 32)))
-    f = [[j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i] for j in range(nz) for i in range(nx)]
-    me = mesh_from(v, f)
-    paint(me, col)
-    ob = put(me, sky_material(hi, mid, lo, night))
-    ob.visible_diffuse = ob.visible_shadow = False
-    glow = material("star", lin("#FFF7D0"), emit=3.)
-    for x, z, r in stars:
-        ball((x, y - .3, z), r, glow)
-    if night:
-        ball((3.6, y - 1, 11.2), 1.35, material("moon", lin("#FFF1BE"), emit=1.3))
-    else:
-        sun = ball((3.9, y - 1, 11.6), 1.25, material("sun", lin("#FFD84A"), emit=1.7))
-        sun.visible_diffuse = False
-    white = material("cloud", lin("#FFFFFF" if not night else "#8C92D8"), rough=1, emit=.55 if not night else .10)
-    for x, z, s in ((-4.2, 10.6, 1.0), (.2, 8.2, .8), (5.6, 7.6, .9), (-8.2, 8.4, 1.1), (9.5, 10.4, 1.0), (-2.8, 13.4, .8)):
-        blob("cl", [((x + dx * s, y - 3 + dy * s, z + dz * s), (r * s,) * 3) for dx, dy, dz, r in
-                    ((-1.3, 0, 0, .62), (-.6, -.2, .35, .82), (.25, 0, .55, .95), (1.0, -.1, .2, .78), (1.7, 0, -.02, .55), (.2, -.3, -.05, .8))], white, voxel=.12)
+def sky(night, far="#5E7F45"):
+    """The real-looking sky of realworld.py, and the land (or the sea) that goes on until the horizon."""
+    import realworld as R
+    R._leafy.clear()
+    R.air("night" if night else "day", 900, 2 if not night else 1)
+    top = R.water("sea", "#1F5E86", "#4FA3B8", .16, 1.1) if far == "sea" else R.surface("far" + far, (far, far), .02, .95, .4)
+    put(mesh_from([Vector(q) for q in ((-60, 21, -.12), (60, 21, -.12), (2400, 2900, -.12), (-2400, 2900, -.12))], [[0, 1, 2, 3]]), top)
 
 
 def world(top, low, power):
@@ -151,7 +130,12 @@ def lamp(kind, loc, target, size, power, col):
 
 
 # ---------------------------------------------------------------- outdoors
+LEVEL = [False]       # True: the places of realworld.py, where the friends stand on level ground
+
+
 def gz(x, y):
+    if LEVEL[0]:
+        return 0.
     far = smooth(4, 16, y)
     return .05 * noise.noise(Vector((x * .5, y * .5, 0))) * smooth(.5, 3, y) + far * (1.0 + .9 * math.sin(x * .33 + 1) + .5 * noise.noise(Vector((x * .2, y * .2, 5))))
 
@@ -165,11 +149,12 @@ def ground(night, path=None):
     me = mesh_from(v, f)
 
     def col(p, n):
-        c = mix(lin("#4E9A35"), lin("#8CC84B"), .5 + .5 * noise.noise(p * .7))
-        c = mix(c, lin("#A6DB7E"), smooth(7, 20, p.y))
-        return mix(c, lin("#E9C88F") * (.92 + .1 * noise.noise(p * 6)), path(p.x, p.y)) if path else c
+        c = mix(lin("#466F2A"), lin("#7E9E42"), .5 + .5 * noise.noise(p * .7))
+        c = mix(c, lin("#8FAE63"), smooth(7, 20, p.y))
+        return mix(c, lin("#CDB187") * (.92 + .1 * noise.noise(p * 6)), path(p.x, p.y)) if path else c
     paint(me, col)
-    put(me, material("ground", attr=True, rough=.95))
+    import realworld as R
+    put(me, R.surface("landskin", ("#C4C4C4", "#FFFFFF"), 1.2, .95, .5, fine=14, attr=True))
 
 
 def meadow_grass(count, skip=None):
@@ -183,7 +168,7 @@ def meadow_grass(count, skip=None):
         h = (.07 + .09 * rng.random()) * (1 + .7 * max(0, noise.noise(Vector((x, y, 3)) * 1.1))) * (1 + .06 * max(0, y))
         a, b = rng.uniform(-.5, .5) * h, rng.uniform(-.5, .5) * h
         pts += [(x, y, z - .01), (x + a * .4, y + b * .4, z + h * .6), (x + a * 1.2, y + b * 1.2, z + h)]
-        cols.append(mix(lin("#4B9A33"), lin("#B4D850"), rng.random() * .85) * rng.uniform(.85, 1.15))
+        cols.append(mix(lin("#416F26"), lin("#93B548"), rng.random() * .85) * rng.uniform(.85, 1.15))
     strands("grass", pts, 3, [.0095, .0072, .001], cols, material("grass", attr=True, rough=.6, sheen=.1))
 
 
@@ -214,16 +199,16 @@ def flower(x, y, h, s, col, z=None, tilt=None):
 
 def flowers(n, keep):
     k = 0
-    while k < n:
+    while k < n * 1.7:
         y = -3.2 + 10 * rng.random() ** 1.4
         x = rng.uniform(-1, 1) * (3.2 + (y + 3.2) * .5)
         if keep(x, y):
             k += 1
-            flower(x, y, rng.uniform(.14, .34), rng.uniform(.8, 1.5), rng.choice(["#FF7BAC", "#FFFFFF", "#FFC93C", "#B58CFF", "#FF8F6B"]))
+            flower(x, y, rng.uniform(.14, .34), rng.uniform(.45, .85), rng.choice(["#FF7BAC", "#FFFFFF", "#FFC93C", "#B58CFF", "#FF8F6B"]))
 
 
 def leaves(centres, count, size, c0, c1, seed):
-    r2 = np.random.default_rng(seed)
+    r2, count, size = np.random.default_rng(seed), int(count * 2.4), size * .62
     cen = np.array(centres)[r2.integers(len(centres), size=count)]
     d = r2.normal(size=(count, 3))
     d /= np.linalg.norm(d, axis=1)[:, None]
@@ -247,33 +232,20 @@ def leaves(centres, count, size, c0, c1, seed):
         ball((x, y, z), r * .72, mat(c0, rough=1))
 
 
-def tree(x, y, s=1., seed=1, col=("#2F7F33", "#B5DD55")):
-    z = gz(x, y)
-    M, K, h, r = 50, 40, 2.3 * s, .26 * s
-    v = []
-    for i in range(K + 1):
-        k = i / K
-        for j in range(M):
-            a = 2 * math.pi * j / M
-            rr = r * (1 - .35 * k + .9 * math.exp(-k * 9) * (1 + .5 * math.sin(a * 5 + 1))) * (1 + .05 * math.sin(a * 11 + 3 * k))
-            v.append(Vector((x + .08 * s * math.sin(k * 2 + seed) + math.cos(a) * rr, y + math.sin(a) * rr, z - .1 + k * h)))
-    f = [[i * M + j, i * M + (j + 1) % M, (i + 1) * M + (j + 1) % M, (i + 1) * M + j] for i in range(K) for j in range(M)]
-    me = mesh_from(v, f)
-    paint(me, lambda p, n: mix(lin("#6A4429"), lin("#B58457"), .5 + .5 * math.sin(math.atan2(p.y - y, p.x - x) * 11 + 3 * noise.noise(p * 2))))
-    put(me, material("bark", attr=True, rough=.9))
-    r2 = random.Random(seed)
-    cs = [(x, y, z + 3.1 * s, 1.0 * s)] + [(x + math.cos(a) * .85 * s, y + math.sin(a) * .5 * s, z + (2.65 + .5 * r2.random()) * s, (.62 + .2 * r2.random()) * s)
-                                          for a in np.arange(7) * .9] + [(x + .3 * s, y, z + 3.8 * s, .7 * s)]
-    leaves(cs, int(9000 * s), .12 * s ** .5, *col, seed)
+def tree(x, y, s=1., seed=1, kind="broad"):
+    import realworld as R
+    R.tree(kind, x, y, 3.9 * s, gz(x, y) - .06, seed)
 
 
-def bushes(spots, seed=3, col=("#2B7A33", "#BFE05A")):
-    leaves([(x, y, gz(x, y) + r * .55, r) for x, y, r in spots], 2600 * len(spots), .08, *col, seed)
+def bushes(spots, seed=3, col=("#2C5A22", "#84A548")):
+    leaves([(x, y, gz(x, y) + r * .55, r) for x, y, r in spots], 5200 * len(spots), .055, *col, seed)
 
 
 def hills_of_trees(night):
-    c = [(x, 13 + (i % 3) * 1.5, 1.6 + (i % 4) * .45 + gz(x, 13), 1.35) for i, x in enumerate(np.linspace(-13, 13, 24))]
-    leaves(c, 26000, .22, "#4C9A6A", "#C2E58A", 2)
+    import realworld as R
+    for i, x in enumerate(np.linspace(-15, 15, 22)):
+        y = 14 + (i % 3) * 2.2
+        R.tree("broad", x, y, 3.6 + (i % 4) * .5, gz(x, y) - .2, i)
 
 
 def mushroom(x, y, s, col):
@@ -303,7 +275,7 @@ def meadow(night):
     meadow_grass(230000)
     flowers(150, lambda x, y: not (abs(x) < 2.1 and -1.4 < y < 1.2))
     for i, (x, y, s) in enumerate(((-3.1, 4.2, 1.25), (3.6, 5.2, 1.35), (-6.0, 6.5, 1.3), (6.8, 6.8, 1.3), (.6, 10.5, 1.1), (-9, 9, 1.4), (10, 9.5, 1.3))):
-        tree(x, y, s, i + 1)
+        tree(x, y, s, i + 1, "blossom" if i in (0, 3, 4) else "broad")
     bushes([(-2.5, 2.9, .55), (-1.9, 3.5, .45), (2.6, 3.4, .55), (3.4, 3.0, .6), (-4.6, 3.0, .7), (5.0, 3.6, .7)])
     for m in ((-2.05, 1.5, .55, "#F0506E"), (-2.4, 1.9, .38, "#FF9D4D"), (2.15, 1.7, .5, "#9B6BFF"), (3.4, 1.4, .6, "#F0506E")):
         mushroom(*m)
@@ -316,7 +288,7 @@ def park(night):
     meadow_grass(200000, path)
     flowers(70, lambda x, y: path(x, y) < .02 and abs(x) > 1.6)
     for i, (x, y, s) in enumerate(((3.9, 6.0, 1.3), (-5.4, 6.8, 1.3), (6.6, 5.6, 1.2), (-8.8, 8, 1.3), (-1.7, 10.5, 1.1), (10, 9, 1.3))):
-        tree(x, y, s, i + 11)
+        tree(x, y, s, i + 11, "blossom" if i in (1, 3) else "broad")
     # swings
     red, y = "#F2545B", 3.9
     for x in (-3.55, -1.15):
@@ -393,7 +365,7 @@ def garden(night):
     lathe([(.05, 0), (.13, .10), (0, .12)], mat("#FFC93C", rough=.3), (-.66, 0, .60), (0, -.7, 0), can)
     rod([(.27, 0, .42), (.5, 0, .5), (.52, 0, .25), (.29, 0, .12)], .035, "#2C7FDB", can)
     for i, (x, y, s) in enumerate(((-4.2, 8.0, 1.35), (4.0, 8.2, 1.35), (0, 10.5, 1.2), (-8.5, 8.5, 1.3), (8.4, 8.6, 1.3))):
-        tree(x, y, s, i + 21)
+        tree(x, y, s, i + 21, "blossom" if i in (0, 3) else "broad")
     flowers(60, lambda x, y: y < 1.6 and abs(x) > 1.9)
     hills_of_trees(night)
 
@@ -757,8 +729,101 @@ def kitchen(night):
     hanging_lamp(1.15, 6.6, "#F2444F", night)
 
 
+def chalk(text, x, y, z, size, col):
+    cu = bpy.data.curves.new("t", "FONT")
+    cu.body, cu.size, cu.align_x, cu.extrude, cu.bevel_depth, cu.offset = text, size, "CENTER", .006, .004, .012
+    cu.materials.append(mat(col, rough=.9))
+    ob = link(bpy.data.objects.new("t", cu))
+    ob.location, ob.rotation_euler = (x, y, z), (math.pi / 2, 0, 0)
+
+
+def little_chair(x, y, turn, col):
+    e = empty("ch", (x, y, 0))
+    e.rotation_euler.z = turn
+    c = mat(col, rough=.35, coat=.3)
+    box((0, 0, .46), (.56, .52, .08), c, .04, parent=e)
+    box((0, .25, .72), (.56, .07, .40), c, .06, parent=e)
+    for sx in (-.22, .22):
+        rod([(sx, -.2, .46), (sx * 1.1, -.24, 0)], .035, "#F6C58A", e)
+        rod([(sx, .24, .9), (sx, .24, .46), (sx * 1.1, .28, 0)], .035, "#F6C58A", e)
+
+
+def school(night):
+    """A play school classroom."""
+    a, b = (lin("#CFF0E6"), lin("#BCE7DA")) if not night else (lin("#B9C0EC"), lin("#A7AFE2"))
+
+    def wall(p, n):
+        if p.z < 1.45:
+            return mix(lin("#FFE3A6"), lin("#FFD585"), smooth(.02, .04, abs((p.x / .7) % 1 - .5) * .7)) * (1 if not night else .85)
+        return mix(a, b, smooth(.34, .36, abs((p.x / 1.1) % 1 - .5) * 1.1))
+    shell(wall, wood_floor, night)
+    box((0, WALL - .05, 1.40), (18, .12, .13), "#FFFFFF", .03)
+    # the green board with chalk drawings
+    box((-.55, WALL - .06, 2.35), (3.9, .10, 2.35), "#F0B878", .05)
+    box((-.55, WALL - .11, 2.48), (3.66, .06, 2.09), mat("#3E8F6E", rough=.85), .01)
+    y = WALL - .15
+    chalk("A B C", -1.05, y, 3.78, .62, "#FFFFFF")
+    chalk("1 2 3", -1.05, y, 2.75, .55, "#FFE27A")
+    for r, col in ((.30, "#FFE27A"),):
+        rod([(.65 + math.cos(q) * r, y, 3.80 + math.sin(q) * r) for q in np.linspace(0, 2 * math.pi, 25)], .022, col)
+        for q in np.arange(8) * math.pi / 4:
+            rod([(.65 + math.cos(q) * .38, y, 3.80 + math.sin(q) * .38), (.65 + math.cos(q) * .52, y, 3.80 + math.sin(q) * .52)], .02, col)
+    house = [(.30, 2.70), (.30, 3.02), (.65, 3.30), (1.0, 3.02), (1.0, 2.70), (.30, 2.70)]
+    for p, q in zip(house, house[1:]):
+        rod([(p[0], y, p[1]), ((p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2), (q[0], y, q[1])], .022, "#FFB3C6")
+    box((-.55, WALL - .2, 2.27), (3.9, .22, .07), "#F0B878", .02)
+    for x, c in ((-1.6, "#FFFFFF"), (-1.35, "#FF9FB4"), (-.2, "#FFE27A")):
+        box((x, WALL - .24, 2.34), (.16, .05, .05), c, .02)
+    window(2.75, 3.0, 1.7, 2.1, night, "#FFC46B")
+    # low shelf with boxes, books and toys on the left
+    s = empty("shelf", (-2.95, 3.35, 0))
+    for z in (0, .66, 1.32):
+        box((0, 0, z), (1.75, .7, .08), "#F6C58A", .02, parent=s)
+    for x in (-.87, -.29, .29, .87):
+        box((x, 0, 0), (.07, .7, 1.38), "#F6C58A", .02, parent=s)
+    for i, c in enumerate(["#FF6B6B", "#FFC93C", "#4FA3FF"]):
+        box((-.58 + i * .58, -.06, .10), (.42, .56, .38), c, .05, parent=s)
+        star_art(-2.95 - .58 + i * .58, 3.35 - .36, .30, .10, "#FFFFFF")
+    for i, c in enumerate(["#5CC96B", "#B58CFF", "#FF9F43", "#4FA3FF"]):
+        box((-.76 + i * .115, -.02, .74), (.10, .46, .36 + .05 * (i % 2)), c, .015, parent=s)
+    ball((0, -.1, .94), .20, mat("#FF7BAC", rough=.3, coat=.4), s)
+    for i, (xx, z, c) in enumerate(((.46, .74, "#4FA3FF"), (.70, .74, "#FFC93C"), (.58, .96, "#5CC96B"))):
+        box((xx, -.08, z), (.22, .22, .22), c, .03, parent=s)
+    plant(-3.5, 3.35, .55, "#FF8F6B", 1.40)
+    ball((-2.55, 3.3, 1.78), .27, mat("#6EC1FF", rough=.3, coat=.4))      # a globe
+    for q, r in (((-2.62, 3.08, 1.86), (.13, .05, .10)), ((-2.44, 3.08, 1.70), (.09, .05, .11))):
+        ball(q, r, "#6CCB6A")
+    lathe([(.0, 0), (.18, 0), (.05, .06), (.03, .14)], "#C98A4F", (-2.55, 3.3, 1.40))
+    # hooks with little bags
+    box((-3.45, WALL - .08, 3.45), (1.6, .08, .16), "#F0B878", .03)
+    for i, c in enumerate(["#FF8FB8", "#4FA3FF", "#6CCB6A"]):
+        x = -3.95 + i * .50
+        ball((x, WALL - .18, 3.52), .05, "#FFC93C")
+        rod([(x - .09, WALL - .2, 3.18), (x, WALL - .2, 3.50), (x + .09, WALL - .2, 3.18)], .02, c)
+        blob("hb", [((x, WALL - .24, 2.98), (.20, .12, .22)), ((x, WALL - .26, 2.88), (.21, .13, .14))], mat(c, rough=.6), None, None, voxel=.03)
+    # a round table with paper and pencils, and chairs
+    for tx, ty in ((2.35, 2.55),):
+        lathe([(.42, 0), (.12, .06), (.10, .72), (.25, .78), (.95, .80), (.97, .87), (0, .88)], mat("#FFFFFF", rough=.3, coat=.3), (tx, ty, 0))
+        lathe([(.96, .79), (1.0, .82), (.96, .885)], mat("#FF9F43", rough=.35, coat=.3), (tx, ty, 0))
+        sheet_ = box((tx - .35, ty - .30, .885), (.48, .36, .012), "#FFF9EC", .004, (0, 0, .25))
+        heart(tx - .35, ty - .30, .91, .01)
+        lathe([(0, 0), (.12, 0), (.13, .24), (.11, .24), (.10, .04)], mat("#4FA3FF", rough=.3, coat=.4), (tx + .25, ty, .88))
+        for i, c in enumerate(["#FF6B6B", "#FFC93C", "#5CC96B", "#B58CFF"]):
+            q = i * 1.6
+            rod([(tx + .25, ty, .95), (tx + .25 + math.cos(q) * .12, ty + math.sin(q) * .08, 1.34)], .022, c)
+    little_chair(1.30, 2.75, 1.35, "#FF8FA8")
+    little_chair(3.35, 2.35, -1.2, "#6EC1FF")
+    frame(1.75, 5.6, .95, .95, "#FF9FB4", lambda x, y, z: star_art(x, y, z, .28))
+    frame(-2.55, 5.0, 1.05, 1.0, "#FFC93C", lambda x, y, z: heart(x, y, z, .24))
+    frame(-3.65, 5.3, .9, 1.0, "#5CC7B8", lambda x, y, z: [ball((x + math.cos(q) * .15, y, z + math.sin(q) * .15), (.09, .03, .09), "#FF9F43") for q in np.arange(6) * 1.047] + [ball((x, y - .02, z), (.08, .03, .08), "#FFD43B")])
+    bunting(7.1, ["#FFC93C", "#FF6B8F", "#7CB8FF", "#6CCB6A", "#B58CFF"], night)
+    hanging_lamp(.75, 6.3, "#FF8F6B", night)
+    rug(["#FFF3D6", "#7CC6FF", "#FFF3D6", "#FFC93C", "#FF9FB4"], 2.4, 1.15)
+
+
+FAR = {"beach": "sea", "market": "#C9B79C", "snow": "#E4EEF8"}      # what goes on until the horizon
 OUT = {"meadow": meadow, "park": park, "garden": garden}
-IN = {"room": room, "bathroom": bathroom, "kitchen": kitchen}
+IN = {"room": room, "bathroom": bathroom, "kitchen": kitchen, "school": school}
 
 
 def shoot(kind, night, out, px, spp):
@@ -767,11 +832,11 @@ def shoot(kind, night, out, px, spp):
     rng.seed(sum(map(ord, kind)))
     sc = bpy.context.scene
     if kind in OUT:
-        sky(night)
+        sky(night, FAR.get(kind, "#5E7F45"))
         OUT[kind](night)
         if night:
-            world("#4A5FC0", "#5B4B9A", .42)
-            lamp("SUN", (6, -4, 9), (0, 0, 0), .15, 1.5, "#A9BCFF")
+            world("#5A70CE", "#6B5BAA", .80)
+            lamp("SUN", (6, -4, 9), (0, 0, 0), .15, 2.3, "#A9BCFF")
             glow = material("fly", lin("#FFE98A"), emit=14.)
             for _ in range(26):
                 x, y = rng.uniform(-6, 6), rng.uniform(1.5, 9)
@@ -786,15 +851,15 @@ def shoot(kind, night, out, px, spp):
     cam.location, cam.rotation_euler = (0, -DIST, EYE), (math.pi / 2, 0, 0)
     cam.data.sensor_width = 36
     cam.data.lens = 36 * DIST / (WIDE / UNIT)
-    cam.data.shift_y = -((SIZE / 2) - (GROUND - EYE * UNIT)) / WIDE
+    cam.data.shift_y, cam.data.clip_end = -((SIZE / 2) - (GROUND - EYE * UNIT)) / WIDE, 6000
     sc.camera = cam
     sc.render.engine = "CYCLES"
     c = sc.cycles
     c.samples, c.use_denoising, c.max_bounces, c.diffuse_bounces = spp, True, 5, 3
     sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ.get("THREADS", 4))
     sc.render.resolution_x, sc.render.resolution_y = px, px * SIZE // WIDE
-    sc.view_settings.view_transform, sc.view_settings.exposure = "Khronos PBR Neutral", -.10 if kind == "bathroom" else .15
-    sc.render.image_settings.file_format, sc.render.image_settings.quality = "JPEG", 93
+    sc.view_settings.view_transform, sc.view_settings.exposure = "Khronos PBR Neutral", -.10 if kind == "bathroom" else .45 if night and kind in OUT and kind != "snow" else .15
+    sc.render.image_settings.file_format, sc.render.image_settings.quality = "JPEG", 90
     sc.render.filepath = os.path.join(out, "%s_%s.jpg" % (kind, "night" if night else "day"))
     bpy.ops.render.render(write_still=True)
 

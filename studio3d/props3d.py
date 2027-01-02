@@ -14,6 +14,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import library  # noqa: E402
+import places as P  # noqa: E402
 from places import ball, box, lathe, mat, put, rod  # noqa: E402
 from toon3d import blob, empty, fur, lin, link, material, mesh_from, mix, paint, smooth, sphere_arrays  # noqa: E402
 
@@ -536,11 +537,342 @@ def baby_arm(kind):
     fur(ob, lambda p, n: c, 5000, .03, comb=(.4, 0, -.2), radius=.004)
 
 
+# ---- everyday things: bed, school bag, sports (the bed and the screen stand round a friend: one picture behind, one in front)
+QUILT = ["#FFD86B", "#FF9DB5", "#8EDCC4", "#C9B0F5", "#FFB27A"]
+
+
+def bed_back():
+    wood, dark = mat("#A07BE6", rough=.4, coat=.3), mat("#8560D0", rough=.4, coat=.3)
+    n = 40
+    top = [(-3.15 + 6.3 * i / n, 3.9 + 1.15 * math.sin(math.pi * i / n) ** .8) for i in range(n + 1)]
+    for y0, y1, grow, m in ((.75, 1.05, 0., wood), (.68, .80, -.32, dark)):
+        v = [Vector((x * (1 + grow / 3.15), y, z)) for y in (y0, y1) for x, z in [(q[0], .1) for q in top] + [(q[0], q[1] + grow) for q in top]]
+        k = n + 1
+        f = [[i, i + 1, k + i + 1, k + i] for i in range(n)] + [[2 * k + i + 1, 2 * k + i, 3 * k + i, 3 * k + i + 1] for i in range(n)] + [[k + i, k + i + 1, 3 * k + i + 1, 3 * k + i] for i in range(n)]
+        me = mesh_from(v, f + [[0, k, 3 * k, 2 * k], [n, 2 * k + n, 3 * k + n, k + n]])
+        for q in me.polygons:
+            q.use_smooth = False
+        put(me, m)
+    for sx in (-1, 1):
+        lathe([(.0, 0), (.24, 0), (.24, 4.0), (.17, 4.08), (.17, 4.18), (0, 4.2)], wood, (sx * 3.15, .85, 0))
+        ball((sx * 3.15, .85, 4.38), .30, shiny("#FFC93C"))
+    from places import star_art
+    for x, z, r in ((0, 4.42, .26), (-1.15, 4.18, .17), (1.15, 4.18, .17)):
+        star_art(x, .62, z, r, "#FFE27A")
+    blob("pillow", [((x, .25, z), (.95, .42, .85)) for x in (-1.45, -.5, .5, 1.45) for z in (2.25, 3.0)] + [((sx * 2.05, .25, z), (.40, .30, .40)) for sx in (-1, 1) for z in (1.85, 3.45)],
+         mat("#F4F8FF", rough=.95, sheen=.5), None, None, voxel=.07, iters=8)
+    box((0, .55, .3), (6.0, 1.0, 1.2), wood, .1)
+
+
+def bed_front():
+    def quilt(p, n):
+        u, w = p.x / .92, (p.z + .55 * p.y) / .92
+        i, j = math.floor(u + .5), math.floor(w)
+        e = min((u + .5) % 1, 1 - (u + .5) % 1, w % 1, 1 - w % 1) * .92
+        c = lin(QUILT[(i * 2 + j) % 5])
+        d = math.hypot((u + .5) % 1 - .5, w % 1 - .5) * .92
+        c = mix(c, ONE, .85 * smooth(.17, .13, d) if (i + j) % 2 else 0)
+        return mix(lin("#FFF6E4"), c, smooth(.02, .05, e))
+    r = np.random.default_rng(5)
+    q = [((x, .75 + .25 * math.cos(x), z), (.78, .95, .72 + .05 * r.random())) for x in np.linspace(-2.55, 2.55, 8) for z in (.62, 1.15, 1.62)]
+    painted("quilt", q, quilt, rough=.95, coat=0, voxel=.045, iters=10)
+    # the white sheet turned over at the top
+    blob("sheet", [((x, .72 + .25 * math.cos(x), 2.18 + .03 * math.sin(x * 5)), (.52, .92, .24)) for x in np.linspace(-2.75, 2.75, 13)], mat("#FFFFFF", rough=.95, sheen=.4), None, None, voxel=.045, iters=8)
+    for sx in (-1, 1):
+        ball((sx * 2.75, .35, .10), (.24, .24, .16), shiny("#8560D0"))
+
+
+def bag():
+    import outfits
+    e = empty("bag", (0, .2, -.02))
+    e.rotation_euler, e.scale = (.06, 0, math.pi + .22), (1.45,) * 3
+    outfits.bag_shape("#E8432F", "#FFC92E", e)
+    from places import star_art
+    star_art(-.08, -.42, -.22, .13, "#FFFFFF")
+    for sx in (-1, 1):
+        rod([(sx * .34, .16, .40), (sx * .74, .10, .20), (sx * .70, .08, -.30), (sx * .36, .12, -.46)], .05, shiny("#C9331F"))
+
+
+def pajama_top():
+    """The top of Gapu's nightsuit: blue with white polka dots."""
+    import outfits
+    c, d, t = outfits.PYJAMAS["gapu"]
+    f = outfits.dots(c, d, .42, step=.22, size=.062)
+    flat = lambda p, n: f(Vector((math.sin(p.x / .42) * .42, -math.cos(p.x / .42) * .42 * (1 if n.y < .3 else -1), p.z)), n)
+    painted("top", [((0, 0, z), (.40 + .03 * k, .17, .22)) for k, z in enumerate((.26, .08, -.10, -.28))] +
+            [((sx * (.36 + .16 * i), 0, .28 - .17 * i), (.17, .13, .15)) for sx in (-1, 1) for i in range(4)], flat, voxel=.012, rough=.9, coat=0, iters=10)
+    w = mat(t, rough=.9, sheen=.4)
+    for sx in (-1, 1):
+        ball((sx * .13, -.13, .43), (.16, .06, .085), w, None, (0, sx * .45, 0))
+        ball((sx * .90, 0, -.29), (.13, .15, .07), w, None, (0, -sx * .8, 0))
+    for z in (.20, 0, -.20):
+        ball((0, -.185, z), (.045, .025, .045), shiny("#FFD23F"))
+
+
+def football():
+    g = (1 + 5 ** .5) / 2
+    spots = [Vector(q).normalized() for a in (-1, 1) for b in (-g, g) for q in ((0, a, b), (a, b, 0), (b, 0, a))]
+    v, f = sphere_arrays(160, 110)
+    me = mesh_from([q * .46 for q in v], f)
+
+    def col(p, n):
+        d = sorted((p.normalized().angle(s) for s in spots))
+        seam = min(1., abs(d[1] - d[0]) / .035) if d[0] > .36 else 1.
+        return mix(lin("#25304A"), mix(lin("#B9C3D3"), ONE, seam), smooth(.31, .34, d[0]))
+    paint(me, col)
+    e = empty("fb")
+    e.rotation_euler = (.35, .25, .2)
+    put(me, material("football", attr=True, rough=.3, coat=.4), parent=e)
+
+
+def toy_bus():
+    """A little yellow toy bus that rolls to the right; its middle is (0, 0)."""
+    yellow, dark, glass = shiny("#FFC72E"), mat("#39405A", rough=.5), mat("#BFE9FF", rough=.08, coat=1.)
+    box((0, 0, -.34), (1.36, .62, .74), yellow, .16)
+    box((0, 0, -.24), (1.40, .65, .09), shiny("#F2545B"), .03)
+    box((0, 0, .37), (1.12, .50, .07), shiny("#FFF3D0"), .03)
+    for x in (-.45, -.12, .21):
+        box((x, -.30, .02), (.25, .06, .25), glass, .05)
+    box((.52, -.30, -.18), (.20, .06, .45), glass, .05)       # the door
+    ball((.69, -.16, -.12), (.05, .09, .09), mat("#FFFBE0", rough=.1, coat=1.))
+    for x in (-.40, .36):
+        ball((x, -.29, -.36), (.20, .11, .20), dark)
+        ball((x, -.38, -.36), (.09, .05, .09), shiny("#FFFFFF"))
+
+
+def potty():
+    """A clean little potty with a star and a soft seat, seen from the front; its middle is (0, 0)."""
+    blue, white = shiny("#6EC1F5"), shiny("#FFFFFF")
+    painted("back", [((x, .26, z), (.30, .10, .24)) for x in (-.12, .12) for z in (-.02, .26)], lambda p, n: lin("#6EC1F5"), rough=.22, coat=.6)
+    lathe([(0, -.48), (.40, -.48), (.45, -.43), (.38, -.20), (.42, .02), (.36, .02), (.30, -.2), (0, -.3)], blue)
+    rod([(.38 * math.cos(a), .38 * math.sin(a), .03) for a in np.linspace(0, 2 * math.pi, 40)], .075, white)
+    for sx in (-1, 1):
+        rod([(sx * .43, .05, .0), (sx * .56, 0, -.02), (sx * .43, -.12, -.10)], .045, white)
+    from places import star_art
+    star_art(0, -.43, -.20, .12, "#FFD93B")
+
+
+def goal():
+    white, net = shiny("#FFFFFF"), mat("#EAF2FF", rough=.8)
+    W, H, D_ = 2.6, 3.9, 1.5
+    for sx in (-1, 1):
+        rod([(sx * W, 0, 0), (sx * W, 0, H)], .11, white)
+        rod([(sx * W, 0, H), (sx * W, D_ * .45, H), (sx * W, D_, .08)], .06, white)
+        rod([(sx * W, 0, .06), (sx * W, D_, .06)], .06, white)
+        ball((sx * W, 0, H), .13, white)
+    rod([(-W, 0, H), (W, 0, H)], .11, white)
+    rod([(-W, D_, .06), (W, D_, .06)], .06, white)
+    back = lambda k: (0, D_ * .45 + D_ * .55 * k, H - (H - .06) * k)      # the net falls from the top bar to the ground
+    for i in range(1, 14):
+        x = -W + 2 * W * i / 14
+        rod([(x, 0, H), (x, *back(0)[1:]), (x, *back(.5)[1:]), (x, *back(1)[1:])], .016, net)
+    for k in np.linspace(0, 1, 10):
+        rod([(-W, *back(k)[1:]), (W, *back(k)[1:])], .016, net)
+    for sx in (-1, 1):
+        for k in np.linspace(.1, .9, 7):
+            rod([(sx * W, 0, back(k)[2]), (sx * W, *back(k)[1:])], .014, net)
+
+
+def screen():
+    """A folding screen to change clothes behind."""
+    from places import heart, star_art
+    wood = mat("#F6C58A", rough=.45, coat=.2)
+    for i, (x, turn, col) in enumerate(((-1.98, .30, "#FFB3C6"), (0, -.30, "#BFE8FF"), (1.98, .30, "#FFE59A"))):
+        e = empty("panel", (x, .30, 0))
+        e.rotation_euler = (0, 0, turn)
+        box((0, .02, .35), (1.85, .06, 4.0), mat(col, rough=.9, sheen=.3), .02, parent=e)
+        for sx in (-1, 1):
+            box((sx * .97, 0, 0), (.16, .18, 4.6), wood, .05, parent=e)
+            ball((sx * .97, 0, 4.66), .13, shiny("#FFC93C"), e)
+        for z in (.22, 4.30):
+            box((0, 0, z), (1.9, .15, .16), wood, .04, parent=e)
+        before = set(bpy.data.objects)
+        for j, (dx, dz) in enumerate(((-.42, 3.6), (.40, 2.9), (-.38, 2.2), (.42, 1.5), (-.40, .85))):
+            if (i + j) % 2:
+                star_art(dx, -.05, dz, .21, "#FFFFFF")
+            else:
+                heart(dx, -.03, dz, .24, "#FFFFFF")
+        for o in set(bpy.data.objects) - before:
+            o.parent = e
+
+
 bin_back, bin_front = crate("#4CB87A", "#3BA06A", "bin")
 box_back, box_front = crate("#FF9F43", "#FFC93C", "box")
+# ---- the little problems that came later (agent/anim/trouble.py), so that not every story has a boot, a tower or a box
+def _face(x, y, z, r, asleep=False, d=.15):
+    """Two eyes and a smile on something round."""
+    for s in (-1, 1):
+        if asleep:
+            rod([(x + s * d + r * math.cos(a), y, z - r * .7 * math.sin(a)) for a in np.linspace(.1, math.pi - .1, 12)], r * .2, "#4A2A2A")
+        else:
+            ball((x + s * d, y, z), (r, r * .6, r * 1.15), mat("#1A1220", rough=.06, coat=1.))
+            ball((x + s * d - r * .3, y - r * .55, z + r * .4), (r * .3, r * .15, r * .3), mat("#FFFFFF", emit=1.))
+    rod([(x + d * .75 * math.cos(a), y - .01, z - r * 1.3 - d * .55 * math.sin(a)) for a in np.linspace(.15, math.pi - .15, 12)], r * .2, "#4A2A2A")
+
+
+def kite():
+    """A kite with a tail; the middle of the kite is (0, 0)."""
+    cols = ("#FF6B6B", "#FFC93C", "#4FA3FF", "#5CC96B")
+    pts = [Vector(q) for q in ((0, 0, .56), (.42, 0, .10), (0, 0, -.60), (-.42, 0, .10))]
+    for i, c in enumerate(cols):
+        me = mesh_from([Vector((0, -.05, .10)), pts[i], pts[(i + 1) % 4]], [[0, 1, 2]])
+        put(me, mat(c, rough=.6, sheen=.2)).modifiers.new("t", "SOLIDIFY").thickness = .03
+    rod([(0, -.07, .56), (0, -.07, -.60)], .02, "#8A5A34")
+    rod([(-.42, -.06, .10), (0, -.08, .13), (.42, -.06, .10)], .02, "#8A5A34")
+    tail = [(.10 * math.sin(k * 9), 0, -.60 - .62 * k) for k in np.linspace(0, 1, 16)]
+    rod(tail, .014, "#FFFFFF")
+    for k, c in ((5, cols[0]), (9, cols[1]), (13, cols[2])):
+        x, _, z = tail[k]
+        for s in (-1, 1):
+            ball((x + s * .075, -.02, z), (.085, .035, .05), mat(c, rough=.6), None, (0, s * .35, 0))
+
+
+def bush():
+    """A round, leafy bush, 2.3 wide; it stands on the ground."""
+    P.leaves([(-.62, 0, .52, .50), (0, .05, .78, .66), (.62, 0, .52, .50), (-.30, -.15, .42, .46), (.32, -.15, .42, .46)], 5200, .085, "#2F8A3A", "#B5DD55", 4)
+    for x, z, c in ((-.66, .62, "#FF8FB8"), (.10, .95, "#FFFFFF"), (.70, .50, "#FFC93C"), (-.14, .38, "#FF8FB8"), (.36, .70, "#FFFFFF")):
+        for a in np.arange(5) * 2 * math.pi / 5:
+            ball((x + math.cos(a) * .06, -.62, z + math.sin(a) * .06), (.05, .03, .05), mat(c, rough=.5))
+        ball((x, -.65, z), .035, "#FFB02E")
+
+
+def sprout():
+    """A thirsty flower in a pot: its head hangs down."""
+    pot()
+    rod([(0, 0, 1.0), (-.03, 0, 1.45), (.08, 0, 1.78), (.32, 0, 1.80), (.46, -.02, 1.56)], .05, "#A9B45A")
+    for x, z, turn in ((-.20, 1.28, -.9), (.24, 1.30, .9)):
+        ball((x, -.02, z), (.24, .05, .10), mat("#B9BE62", rough=.6), None, (0, turn, 0))
+    for i in range(7):
+        a = -.2 + i * (math.pi + .4) / 6
+        ball((.48 + math.cos(a) * .14, -.05, 1.44 - math.sin(a) * .17), (.12, .05, .075), mat("#D98FA8", rough=.6), None, (0, a, 0))
+    ball((.48, -.10, 1.44), (.13, .10, .13), "#E2B84C")
+    _face(.48, -.20, 1.45, .026, True, .055)
+
+
+def bloom():
+    """The same flower after the water."""
+    pot()
+    rod([(0, 0, 1.0), (.03, 0, 1.5), (0, 0, 2.0)], .055, "#4FAE4C")
+    leaf(.25, 1.38, .25, -.5)
+    leaf(-.25, 1.55, .25, .5)
+    for i in range(10):
+        a = i * 2 * math.pi / 10
+        ball((math.cos(a) * .33, -.05, 2.12 + math.sin(a) * .33), (.21, .05, .12), mat("#FF77A8", rough=.5, sss=.4), None, (0, -a, 0))
+    ball((0, -.12, 2.12), (.23, .12, .23), "#FFC72E")
+    _face(0, -.235, 2.15, .04, False, .085)
+
+
+def watering_can():
+    """It pours to the left; its middle is (0, 0)."""
+    m, d = shiny("#4FA3FF"), shiny("#2F86E8")
+    lathe([(0, -.40), (.36, -.40), (.38, -.36), (.32, .30), (.35, .34), (.31, .35), (.28, .28), (0, .24)], m)
+    rod([(-.32, 0, -.16), (-.58, 0, .02), (-.78, 0, .30)], .065, d)
+    ob = lathe([(0, 0), (.07, 0), (.17, .13), (.17, .16), (0, .17)], d, (-.76, 0, .27), (0, -.62, 0))
+    ob.name = "rose"
+    rod([(.33, 0, .22), (.62, 0, .24), (.66, 0, -.10), (.36, 0, -.24)], .05, d)
+    from places import star_art
+    star_art(0, -.37, -.05, .15, "#FFFFFF")
+
+
+def tub():
+    """A low round tub of water; it stands on the ground."""
+    lathe([(0, 0), (.98, 0), (1.06, .05), (1.20, .52), (1.26, .56), (1.22, .61), (1.12, .58), (1.08, .46)], mat("#FFC93C", rough=.3, coat=.5))
+    lathe([(1.12, .47), (.6, .485), (0, .47)], mat("#7FD3F7", rough=.04, coat=1.))
+    for a in np.linspace(-1.2, 1.2, 5):
+        x, y = 1.14 * math.sin(a), -1.14 * math.cos(a)
+        ball((x, y, .30), (.10, .05, .10), mat("#FFFFFF", rough=.4), None, (0, 0, a))
+
+
+def sailboat():
+    """A little toy boat; its deck is at z = 0."""
+    blob("hull", [((x, 0, -.02 + .10 * abs(x) ** 2), (.24, .20, .17)) for x in np.linspace(-.40, .40, 9)], shiny("#FF6B5D"), voxel=.025)
+    box((0, 0, .08), (.86, .26, .05), shiny("#FFF3D6"), .02)
+    rod([(0, 0, .1), (0, 0, 1.12)], .03, "#B9753F")
+    for pts, c in ((((.05, 0, .24), (.58, 0, .24), (.05, 0, 1.06)), "#FFFFFF"), (((-.05, 0, .24), (-.40, 0, .24), (-.05, 0, .92)), "#4FA3FF")):
+        put(mesh_from([Vector(q) for q in pts], [[0, 1, 2]]), mat(c, rough=.7)).modifiers.new("t", "SOLIDIFY").thickness = .025
+    ball((0, 0, 1.14), .05, shiny("#FFC93C"))
+
+
+def _star_shape(r, z=0., n=10, inner=.55):
+    return [Vector(((r if i % 2 == 0 else r * inner) * math.sin(i * 2 * math.pi / n), 0, z + (r if i % 2 == 0 else r * inner) * math.cos(i * 2 * math.pi / n))) for i in range(n)]
+
+
+def _plate(pts, y, thick, m):
+    ob = put(mesh_from([Vector((sum(p.x for p in pts) / len(pts), y, sum(p.z for p in pts) / len(pts)))] + [Vector((p.x, y, p.z)) for p in pts],
+                       [[0, i + 1, (i + 1) % len(pts) + 1] for i in range(len(pts))]), m)
+    t = ob.modifiers.new("t", "SOLIDIFY")
+    t.thickness = thick
+    b = ob.modifiers.new("b", "BEVEL")
+    b.width, b.segments = .025, 3
+    return ob
+
+
+def puzzle():
+    """A wooden shape puzzle, standing up; the hole in its middle, 1.0 above the ground, is a star."""
+    box((0, 0, .12), (2.0, .16, 1.76), mat("#E8B47C", rough=.5, coat=.2), .08)
+    box((0, -.05, .22), (1.8, .12, 1.56), mat("#FFF3D6", rough=.6), .06)
+    for s in (-1, 1):
+        box((s * .62, .05, 0), (.30, .62, .16), mat("#C98A4F", rough=.5), .05)
+    _plate(_star_shape(.52, 1.0), -.125, .02, mat("#6B4128", rough=.9))
+    ball((-.66, -.13, 1.52), (.15, .06, .15), shiny("#FF6B6B"))
+    box((.66, -.13, 1.38), (.27, .10, .27), shiny("#4FA3FF"), .03)
+    _plate([Vector((-.84, 0, .38)), Vector((-.48, 0, .38)), Vector((-.66, 0, .70))], -.16, .08, shiny("#5CC96B"))
+    for s in (-1, 1):
+        ball((.66 + s * .062, -.13, .60), (.085, .06, .085), shiny("#FF8FB8"))
+    _plate([Vector((.525, 0, .575)), Vector((.795, 0, .575)), Vector((.66, 0, .40))], -.16, .08, shiny("#FF8FB8"))
+
+
+def puzzle_star():
+    _plate(_star_shape(.50), -.05, .12, shiny("#FFC93C"))
+    _face(0, -.20, .06, .045, False, .11)
+
+
+def drum():
+    """A toy drum; it stands on the ground."""
+    red, gold = shiny("#F2545B"), shiny("#FFC93C")
+    lathe([(0, .06), (.60, .06), (.62, .10), (.62, .84), (0, .86)], red)
+    for z in (.04, .80):
+        lathe([(.60, 0), (.68, .02), (.68, .13), (.60, .15)], gold, (0, 0, z))
+    lathe([(.62, .93), (.3, .95), (0, .95)], mat("#FFF6E4", rough=.6))
+    for i in range(12):
+        a = i * math.pi / 6
+        b = a + math.pi / 12
+        for q, z0, z1 in ((a, .18, .80), (a + math.pi / 6, .18, .80)):
+            rod([(.65 * math.sin(q), -.65 * math.cos(q), z0), (.65 * math.sin(b), -.65 * math.cos(b), z1)], .018, "#FFFFFF")
+
+
+def drumstick():
+    rod([(0, 0, .36), (0, 0, -.30)], .035, "#D99A5E")
+    ball((0, 0, -.36), .09, shiny("#4FA3FF"))
+
+
+def snail(asleep=False):
+    """A small snail that looks to the left; it stands on the ground."""
+    skin = lin("#FFD9A0")
+    painted("snail", [((x, 0, .16), (.24, .22, .15)) for x in np.linspace(-.42, .62, 9)] + [((-.56, -.02, .30 + k * (.10 if asleep else .30)), (.20, .19, .20)) for k in np.linspace(0, 1, 5)]
+            + [((-.58, -.04, .44 if asleep else .68), (.27, .24, .25))], lambda p, n: mix(skin, lin("#FFB59A"), smooth(.30, .5, p.x)), rough=.4, coat=.3)
+
+    ball((.18, 0, .64), (.50, .34, .50), shiny("#FF8FB8"))
+    turns = [(k * 2.4 * 2 * math.pi, .44 * (1 - k) + .02) for k in np.linspace(0, 1, 70)]
+    rod([(.18 + r * math.cos(q), -.33 * math.sqrt(max(0, 1 - (r / .5) ** 2)) - .01, .64 + r * math.sin(q)) for q, r in turns], .045, shiny("#FFF0D0"))
+    z = .44 if asleep else .68
+    if not asleep:
+        for s in (-1, 1):
+            rod([(-.58 + s * .10, 0, z + .20), (-.58 + s * .17, 0, z + .46)], .03, "#FFD9A0")
+            ball((-.58 + s * .17, 0, z + .48), .06, "#FF8FB8")
+    for s in (-1, 1):
+        ball((-.58 + s * .17, -.23, z - .06), (.05, .02, .035), "#FF9F8A")
+    _face(-.58, -.275, z + .02, .04, asleep, .095)
+
+
+def snail_asleep():
+    snail(True)
+
+
 PROPS = {f.__name__.strip("_"): f for f in (apple, orange, mango, strawberry, grapes, banana, carrot, broccoli, candy, ball_, book, cookie, melon,
                                             melon_slice, flower, teddy, paper, toothbrush, stump, wing, flowerpot, pot, toys, cookie_jar,
                                             broccoli_bowl, slide, boot, cup, basin, cloth)}
+PROPS.update({f.__name__: f for f in (bed_back, bed_front, bag, pajama_top, football, toy_bus, potty, goal, screen)})
 PROPS.update(block=block, blanket=bed_blanket, bin_back=bin_back, bin_front=bin_front, box_back=box_back, box_front=box_front,
              block_blue=lambda: block("#4FA3FF", .72), block_yellow=lambda: block("#FFD93B", .72), block_pink=lambda: block("#FF7BA8", .72))
 for col, hx in (("green", "#7BD389"),):
@@ -555,7 +887,10 @@ for kind in BABY:
     PROPS["baby_" + kind] = lambda kind=kind: baby(kind)
     PROPS["baby_%s_blink" % kind] = lambda kind=kind: baby(kind, True)
     PROPS["baby_%s_arm" % kind] = lambda kind=kind: baby_arm(kind)
-SETS = {"secrets": [n for n in PROPS if n.split("_")[0] in ("egg", "gift", "basket", "baby")]}
+TROUBLES = (kite, bush, sprout, bloom, watering_can, tub, sailboat, puzzle, puzzle_star, drum, drumstick, snail, snail_asleep)
+PROPS.update({f.__name__: f for f in TROUBLES})
+SETS = {"troubles": [f.__name__ for f in TROUBLES],
+        "secrets": [n for n in PROPS if n.split("_")[0] in ("egg", "gift", "basket", "baby")]}
 
 
 def shoot(name, out, spp=32):
