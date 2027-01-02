@@ -233,8 +233,11 @@ PLUSH = .55 if REAL else .34      # how long the fur is
 # A baby's shape is what makes a face cute: a big head on a short round body. The rest is copied from the first picture of
 # Gapu, the cutest one: soft matt skin, dark eyes with some white round them and one bright glint, big rosy
 # cheeks, short thick brows.
+SHOULDER = (.31, -.02, .71)      # low and wide enough to be seen under the big head (at .86 the arms came out of the cheeks)
 BODY, HEAD, EYES = Vector((1.10, 1.08, .84)), 1.15, 1.24 if REAL else 1.06
 SKIN = dict(rough=.5, sss=.25, sheen=.15) if REAL else dict(rough=.62, sss=.35, sheen=.10)
+FILM = [0.]             # story3d.py: how much of the lifelike skin, longer down and lashes the cute friends get
+IRIS = [.55]            # how much of the eye's own colour shows (story3d.py: more, like light falling into it)
 GLOW = [1.]              # story3d.py makes the friends a little lighter than a room or a garden lets them look
 ROSY = lin("#FF7F96") if REAL else lin("#F2707F")
 
@@ -261,7 +264,10 @@ class Toon:
         self.furry = spec.get("fur", 0)
         if REAL and not self.furry:
             lifelike.living_skin(self.skin, wet=bool(spec.get("frog")))
-        self.mouth = None
+        elif FILM[0] and not self.furry:
+            lifelike.living_skin(self.skin, wet=bool(spec.get("frog")), k=FILM[0])
+        self.mouth, self.toothy = None, ()
+        self.belly = ()      # the round shapes of the body (centre, radius): arms lie on them
         self.ears, self.arms, self.lids, self.brows, self.eyes = [], [], [], [], []
         self.closed = []
         self.limb_c = glow(spec.get("limb", spec["body"]))
@@ -312,7 +318,8 @@ class Toon:
     # parts ---------------------------------------------------------
     def _fur(self, ob, colfun, area_count, length, **kw):
         if self.furry:      # short, thick and all lying the same way: plush, not spikes
-            ln = (lambda p, n: PLUSH * length(p, n)) if callable(length) else PLUSH * length
+            plush = PLUSH + .16 * bool(FILM[0])
+            ln = (lambda p, n: plush * length(p, n)) if callable(length) else plush * length
             if REAL:      # a thick soft undercoat, and longer fine hairs over it
                 sd, comb, skip = len(ob.name) * 7 + area_count % 13, kw.get("comb", (0, .15, -.45)), kw.get("skip")
                 k = kw.get("radius", .004) / .004
@@ -329,7 +336,8 @@ class Toon:
 
     def _body(self):
         g = self.hips = empty(self.name + "_hips", (0, 0, 0), self.root)
-        b = blob(self.name + "_body", [((0, .02, .52), (.40, .35, .42)), ((0, .01, .82), (.29, .26, .26))],
+        self.belly = [((0, .02, .52), (.40, .35, .42)), ((0, .01, .82), (.29, .26, .26))]
+        b = blob(self.name + "_body", self.belly,
                  self.skin, self.body_col, g)
         self._fur(b, self.body_col, 26000, .05, comb=(0, 0, -.7))
         for sx in (-1, 1):
@@ -341,7 +349,7 @@ class Toon:
                 for i in (-1, 0, 1):
                     blob("nail", [((sx * .23 + i * .085, -.325 + abs(i) * .03, .075), (.036, .02, .036))],
                          material("nail", lin("#FFF3E6"), rough=.25, coat=.4), None, self.root)
-            sh = empty(f"{self.name}_sh{sx}", (sx * .27, -.02, .86), g)
+            sh = empty(f"{self.name}_sh{sx}", (sx * SHOULDER[0], SHOULDER[1], SHOULDER[2]), g)
             arm = blob(f"{self.name}_arm{sx}", [((0, 0, -.06), (.115, .115, .15)), ((0, 0, -.24), (.112, .112, .24)),
                                                 ((0, -.01, -.42), (.115, .115, .115)),
                                                 ((-sx * .08, -.05, -.38), (.045, .05, .075))],
@@ -412,7 +420,7 @@ class Toon:
         def col(q, n):
             a = math.atan2(math.hypot(q.x, q.z), -q.y)
             if not REAL:      # a very dark brown eye, a little lighter at the bottom, with white round it
-                c = mix(dark, mix(dark, iris, .55), smooth(.35, .85, a) * smooth(.25, -.6, q.z / r))
+                c = mix(dark, mix(dark, iris, .55) if IRIS[0] < 1 else iris * IRIS[0], smooth(.35, .85, a) * smooth(.25, -.6, q.z / r))
                 return mix(c, lin("#FFFDFB"), smooth(self.s.get("white", .86), self.s.get("white", .86) + .05, a))
             if a < .64:
                 return dark
@@ -462,22 +470,34 @@ class Toon:
                  self.solid(lin(self.s.get("brow", "#5A3A28"))), self.head)
         b.location = q + Vector((0, -.045 if self.furry else -.012, 0))
         self.brows.append((b, b.location.copy(), sx))
+        if FILM[0]:      # a soft dark line of lashes along the upper lid, with a little flick at the outer end
+            arc = [(math.sin(u) * sx, math.cos(u)) for u in np.linspace(-1.15, 1.25, 13)]
+            pts = [Vector((x * r * 1.035, -r * .30, z * r * 1.035)) for x, z in arc] + [Vector((sx * r * 1.17, -r * .28, .46 * r))]
+            tube("lashes", pts, [.003] + list(np.linspace(.006, .0125, 12)) + [.003], material("lash", lin("#1A1010")), e, res=4)
         if self.s.get("lashes"):
             for k in (.35, .75, 1.1):
                 a = Vector((sx * math.sin(k), -.45, math.cos(k))).normalized() * r * 1.05
                 tube("lash", [a, a * 1.18 + Vector((0, -.01, .0)), a * 1.34 + Vector((sx * .01, -.02, .02))],
                      [.007, .005, .001], material("lash", lin("#1A1010")), lid)
 
+    def _closed_lips(self, sad):
+        """The line of the closed mouth, a smile (0) to a sad mouth (1): every point lies on the face, whatever its shape."""
+        grin = self.s.get("grin")
+        w = self.s.get("mouth_w", .17) * 1.08 * (1 - (.42 if grin else 0.) * sad)
+        pts = []
+        for i in range(9):
+            x = (i / 8 - .5) * 2 * w
+            up = (abs(x) / w) ** 2 * .085 * min(1.4, grin or 1.)
+            p, n = self.surf(x, self.mz + mix(up, .04 - up * (.7 if grin else 1.), sad))
+            pts.append(p + Vector((0, -.004 - (.02 if self.furry else 0), 0)))
+        return pts
+
     def _mouth(self):
         z0 = self.s.get("mouth_z", -.285)
         self.mz, w = z0, self.s.get("mouth_w", .17) * 1.08
         line = material("mouthline", lin("#4A1F22"), rough=.5)
-        pts = []
-        for i in range(9):
-            x = (i / 8 - .5) * 2 * w
-            p, n = self.surf(x, z0 + .42 * 0 + (abs(x) / w) ** 2 * .085 * min(1.4, self.s.get("grin", 1.)))
-            pts.append(p + Vector((0, -.004 - (.02 if self.furry else 0), 0)))
-        self.smile = tube("smile", pts, [.006] + [.0125] * 7 + [.006], line, self.head, res=3)
+        self.smile = tube("smile", self._closed_lips(0.), [.006] + [.0125] * 7 + [.006], line, self.head, res=3)
+        self.sad = 0.
         p, n = self.surf(0, z0 - .01)
         self.mouth = empty("mouth", p + Vector((0, -.016 if self.furry else .008, .035)), self.head)
         self.mouth.rotation_euler.x = math.atan2(-n.z, -n.y) * .7
@@ -496,6 +516,9 @@ class Toon:
             at = {tuple(round(q, 5) for q in top(v)): v for v in vs}
             paint(ob.data, lambda p, n: mix(red, white, smooth(-.20, -.14, at[tuple(round(q, 5) for q in p)].z)))
             ob.data.materials.append(material("mouthteeth", attr=True, rough=.4))
+            sad = link(bpy.data.objects.new("mouthsad", mesh_from([top(v) for v in vs], fs)), self.mouth)      # (upside down, the teeth would look like a white lip)
+            sad.data.materials.append(material("mouthin", lin("#6B1420"), rough=.4))
+            self.toothy = ob, sad
         else:
             ob.data.materials.append(material("mouthin", lin("#6B1420"), rough=.4))
         self.tongue = blob("tongue", [((0, -.030, -.098), (.075 * k, .036, .042))], material("tongue", lin("#FF6F7F"), rough=.3, coat=.3), None, self.mouth)
@@ -552,6 +575,8 @@ class Toon:
             m = self.trunk_mat = material("trunk_" + self.name, self.body_c, **SKIN)
             if REAL:
                 lifelike.living_skin(m, trunk=True)
+            elif FILM[0]:
+                lifelike.living_skin(m, trunk=True, k=FILM[0])
             self.trunk = tube("trunk", [(0, 0, 0)] * 9, [.1] * 9, m, self.head, res=10)
             self.tip = empty("tip", (0, 0, 0), self.head)
             blob("tipm", [((0, 0, -.012), (.089, .089, .045))], m, None, self.tip)
@@ -716,8 +741,11 @@ class Toon:
             if sad > .5 and talk > .05:      # a sad mouth is the laughing one upside down, and smaller
                 self.mouth.scale = Vector((.68, 1, -.55 * self.mouth.scale.z))
             self.tongue.scale = (1e-4,) * 3 if sad > .5 else (1,) * 3
-            self.smile.scale.z = 1 - 2 * sad      # the smile turns over when somebody is sad
-            self.smile.location.z = 2 * (self.mz + .42 + .02) * sad
+            for o, on in zip(self.toothy, (sad <= .5, sad > .5)):
+                o.scale = (1,) * 3 if on else (1e-4,) * 3
+            if abs(sad - self.sad) > .01:      # the smile turns over when somebody is sad
+                self.sad = sad
+                set_tube(self.smile, self._closed_lips(sad), [.006] + [.0125] * 7 + [.006])
         self.pose_ears(t, ph, ear, hop)
         self.tail.rotation_euler = (math.sin(t * 2 + ph) * .04, 0, math.sin(t * (6 + 9 * wag) + ph) * (.06 + .5 * wag))
         if self.s["ears"] == "elephant":

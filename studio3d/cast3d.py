@@ -10,9 +10,11 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import outfits  # noqa: E402
 from toon3d import FRIENDS, Toon, blob, empty, fur, lin, link, material, mesh_from, mix, paint, smooth, sphere_arrays, tube  # noqa: E402
 
 WHITE = np.ones(3)
+ON_HEAD = ("bow", "cap", "flower", "sailor", "starclip", "crown", "eggshell")
 
 
 def _cast():
@@ -50,7 +52,13 @@ MORE = {     # what 3D needs on top of the table
 }
 
 
+def split(fid):
+    """"gapu-pyjamas" -> ("gapu", "pyjamas"): a friend and the clothes it wears (outfits.py)."""
+    return (fid + "-").split("-")[:2]
+
+
 def spec(fid):
+    fid = split(fid)[0]
     if fid in FRIENDS:
         return dict(CAST.get(fid, {}), **FRIENDS[fid])
     return dict(CAST[fid], **MORE[fid])
@@ -66,6 +74,9 @@ def ball(name, loc, rad, col, parent, rot=(0, 0, 0), **kw):
 class Friend(Toon):
     def __init__(self, fid, loc=(0, 0, 0), turn=0, size=1.):
         s = spec(fid)
+        fid, s["wear"] = split(fid)
+        if s["wear"] in ("pyjamas", "sport") and s.get("acc") not in ON_HEAD:      # (no scarf or shawl over a nightsuit)
+            s["acc"] = None
         s.setdefault("ears", "none")
         s.setdefault("tail", "none")
         super().__init__(fid, s, loc, turn, size)
@@ -148,6 +159,8 @@ class Friend(Toon):
             if s.get(part):
                 getattr(self, "add_" + part)(s[part])
         self.dress(s.get("acc"), s.get("acc_col", "#FFFFFF"))
+        if s["wear"]:
+            outfits.WEAR[s["wear"]](self)
 
     def _feet(self, col, web=True):
         for sx in (-1, 1):
@@ -156,14 +169,15 @@ class Friend(Toon):
 
     def _bird_body(self):
         g = self.hips = empty(self.name + "_hips", (0, 0, 0), self.root)
-        b = blob(self.name + "_body", [((0, .02, .50), (.44, .40, .43)), ((0, .01, .85), (.30, .28, .28)), ((0, .36, .40), (.17, .22, .13))],
+        self.belly = [((0, .02, .50), (.44, .40, .43)), ((0, .01, .85), (.30, .28, .28))]
+        b = blob(self.name + "_body", self.belly + [((0, .36, .40), (.17, .22, .13))],
                  self.skin, self.body_col, g)
         self._fur(b, self.body_col, 26000, .045, comb=(0, 0, -.9))
         self._feet("#FF9F2E")
         wc = lin(self.s.get("wing", self.s["body"]))
         col = lambda p, n: mix(wc, wc * .72, smooth(-.25, -.5, p.z))
         for sx in (-1, 1):
-            sh = empty("sh", (sx * .33, .0, .86), g)
+            sh = empty("sh", (sx * .34, .0, .73), g)
             w = blob("wing", [((sx * .03, 0, -.13), (.085, .16, .20)), ((sx * .05, .03, -.32), (.07, .15, .20)), ((sx * .05, .07, -.48), (.045, .09, .12))],
                      self.skin, col, sh, voxel=.022)
             self._fur(w, col, 9000, .045, comb=(0, .1, -1))
@@ -174,7 +188,7 @@ class Friend(Toon):
         band = lambda p, n: mix(self.body_c, self.belly_c, smooth(-.2, .2, math.sin(p.z * 24)))
         blob("body", [((0, .02, .92), (.21, .19, .20)), ((0, .02, .68), (.19, .17, .22)), ((0, .03, .45), (.13, .12, .18))], self.skin, band, g)
         for sx in (-1, 1):
-            sh = empty("sh", (sx * .17, -.04, .94), g)
+            sh = empty("sh", (sx * .15, -.04, .82), g)
             blob("arm", [((0, 0, -.10), (.05, .05, .13)), ((0, 0, -.24), .062)], self.skin, self.limb_col, sh, voxel=.02)
             blob("leg", [((sx * .09, -.02, .30), (.05, .05, .13)), ((sx * .10, -.05, .18), (.065, .09, .05))], self.skin, self.limb_col, g, voxel=.02)
             self.arms.append(sh)
@@ -513,6 +527,7 @@ class Friend(Toon):
             me = mesh_from(vs, fs)
             me.materials.append(material("skirt" + col, lin(col), rough=.85, sheen=.6))
             ob = link(bpy.data.objects.new("skirt", me), b)
+            self.belly = self.belly + [((0, .02, .40), (.56, .53, .28))]      # (the arms stay outside)
             ob.modifiers.new("t", "SOLIDIFY").thickness = .02
         elif acc == "crown":
             cols = ["#FF8FB8", "#FFD43B", "#FFFFFF", "#C79BFF"]
